@@ -213,11 +213,10 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 | Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | Sizes are set to 36 px and 52 px. The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
 | Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded and only published Engine exports. The process host is throwaway, and no physical device was used. |
 
-## Option under discussion: hosted live sessions
+## Possible extension: hosted live sessions
 
-The product owner is exploring KBX-10 as a presentation system that joins a hosted
-live session with several people. **This is not decided, and it conflicts with the
-approved brief**, which has one active operator and no simultaneous clients. Adopting
+KBX-10 could later join a hosted live session with several people. **This is not
+proposed for approval here, and it conflicts with the approved brief**, which has one active operator and no simultaneous clients. Adopting
 it needs a change to the brief, plus decisions on identity, permissions, hosting and
 data retention.
 
