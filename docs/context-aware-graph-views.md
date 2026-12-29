@@ -159,8 +159,9 @@ A project spans repositories, and two things must change for that:
 
 **Private work stays private.** A built site publishes its whole manifest, so in
 this epic the issues of an added private repository are always left out, and no
-setting turns that off. Allowing them would need a way to host the site privately,
-which is a separate decision. Access labels apply to issues from every repository.
+setting turns that off. Allowing named private repositories is a possible later
+step. It would need a way to host the site privately, and the project owner's
+decision. Access labels apply to issues from every repository.
 
 ## Projects, and why not GitHub Projects yet
 
