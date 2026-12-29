@@ -44,7 +44,8 @@ positions, the full-screen map, search and the card overview.
 - **Coupling** is a grid. Rows block columns, and the diagonal shows how much of
   each group is done.
 - **Connections** are grouped by meaning, such as Tasks, Part of, Blocked by,
-  Blocks and Pull requests. Every item is listed.
+  Blocks and Pull requests. Every loaded item is listed. Where the blockers' names are
+  not loaded, the Blocked by group shows how many there are.
 - The new graph views are drawn by the graph canvas the explorer uses today, with
   fixed positions, the same nodes and links, and states as the legend colours.
 
@@ -199,8 +200,8 @@ see it in KBX. This design adds no access rules of its own.
 - **A public site** is built from what anyone can already see on GitHub. States and
   totals come from the same data.
 - **Signed in with GitHub**, a reader also sees the private repositories they have
-  access to. The browser loads those with the reader's own GitHub access, and they
-  are never part of the built site. This part depends on sign-in for KBX sites,
+  access to. The browser loads those with the reader's own GitHub access, and their
+  contents are never part of the built site. This part depends on sign-in for KBX sites,
   which is designed separately.
 
 ## Projects, and why not GitHub Projects yet
