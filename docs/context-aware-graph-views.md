@@ -113,7 +113,8 @@ draw them.
 
 The engine reads four facts it drops today: type, parent, blocking links and
 status. GitHub's ordinary issue list already includes all but the blocking links.
-Those take [one more request](https://docs.github.com/en/rest/issues/issue-dependencies)
+The parent arrives there as `parent_issue_url`, and children are worked out from
+the parents, so no sub-issue requests are needed. The blocking links take [one more request](https://docs.github.com/en/rest/issues/issue-dependencies)
 for each issue that reports some.
 
 An item's own state is worked out in this order. The first match wins, and the
@@ -128,20 +129,22 @@ page says why.
 | In progress | It has a draft pull request, or its status is "In progress" |
 | Ready | Anything else that is open |
 
-An open parent also looks at the items below it. Only a parent that is Ready or In
-progress by its own facts changes, so a closed, blocked or in-review parent keeps
-that state. Dropped items are ignored, and a parent with nothing else below it
-keeps its own state. The first match wins:
+An open parent also looks at the work below it, at any depth. **Work** here means
+the lowest-level items: those with nothing below them. Dropped items are ignored.
+Only a parent that is Ready or In progress by its own facts changes, so a closed,
+blocked or in-review parent keeps that state. A parent with no work below it keeps
+its own state too. The first match wins:
 
 | Parent state | When |
 |---|---|
-| All work done, still open | Every item below it is Done |
-| In progress | Its own facts say so, or any item below it is not Ready |
-| Ready | Every item below it is Ready |
+| All work done, still open | All the work below it is Done |
+| In progress | Its own facts say so, or any work below it is not Ready |
+| Ready | All the work below it is Ready |
 
-So a parent with some Ready and some Blocked children is In progress, and its page
-says how many are blocked. Progress totals count only the items with nothing below
-them, as Done out of all that are not Dropped. Each is counted once.
+Because every level looks at the same lowest-level items, nested epics agree with
+each other and with the totals. A parent with some Ready and some Blocked work is
+In progress, and its page says how much is blocked. Progress totals count each
+lowest-level item once, as Done out of all that are not Dropped.
 
 ## Several repositories
 
@@ -154,8 +157,10 @@ A project spans repositories, and two things must change for that:
 - **Settings.** A site lists its repositories. One manifest is built from all of
   them.
 
-**Private work stays private.** Issues from a private repository are left out of a
-built site unless the settings name that repository as allowed.
+**Private work stays private.** A built site publishes its whole manifest, so in
+this epic the issues of an added private repository are always left out, and no
+setting turns that off. Allowing them would need a way to host the site privately,
+which is a separate decision. Access labels apply to issues from every repository.
 
 ## Projects, and why not GitHub Projects yet
 
