@@ -62,8 +62,8 @@ Read them in pipeline order:
 
 Every code fact on these pages is grounded against
 [`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template) at
-tag **`v0.4.1`** — the ref the
-[showcase pins](../../.github/workflows/showcase.yml) (`TEMPLATE_REF`). Template
+tag **`v0.4.1`**. This is a historical snapshot, not the current
+[showcase pin](../../.github/workflows/showcase.yml) (`TEMPLATE_REF`). Template
 file links point at that tag so the referenced lines match the prose. Per the
 repo's convention, type-level contracts link to their canonical definitions in
 [`kbexplorer-core`](https://github.com/anokye-labs/kbexplorer-core) rather than

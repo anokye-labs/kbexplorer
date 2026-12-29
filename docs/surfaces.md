@@ -31,9 +31,9 @@ overview / reading-view / HUD experience at
 It is built and deployed by
 [`.github/workflows/showcase.yml`](../.github/workflows/showcase.yml) in *this*
 repo: the workflow checks out `kbexplorer-template` pinned to a release tag
-(`TEMPLATE_REF`, currently `v0.4.0`), checks out *this* repo as the content
+(`TEMPLATE_REF`, currently `v0.4.2`), checks out *this* repo as the content
 host, bakes a manifest in **local mode**
-(`VITE_KB_LOCAL=true`, `VITE_KB_HOST_ROOT=<this checkout>`) so the deployed
+(`VITE_KB_LOCAL=true`, with the template in the host's `.kbx/`) so the deployed
 bundle needs no runtime GitHub token or API calls, builds `index.html` with
 `vite build`, and deploys the result to GitHub Pages. It runs on push to
 `main`, on `workflow_dispatch`, and on a daily schedule (the schedule exists
