@@ -156,14 +156,12 @@ Node, not 26.3.0.
 A script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
 screenshots, and removes the Sandbox. The test certificate is trusted only inside
-the Sandbox. On 2026-12-29 the current code passed all 28 main checks on the
-fixture, in two runs, and all 21 checks on the public content. The checks
-cover behavior only. Times are recorded beside them and never decide a pass, so
-passing does not mean that any product gate below was met. The two totals count
-only those checks. They do not show that restricted content stays out: the spike
-reproduced Engine leaks, described below. The host adapter has its own 18 tests,
-outside those totals: 16 pass, and 2 are expected failures that track those leaks.
-The app:
+the Sandbox. On 2026-12-29 the current code passed all 31 main checks on the
+fixture, in two runs, and all 21 checks on the public content. The checks cover
+behavior only. Times are recorded beside them and never decide a pass, so passing
+does not mean that any product gate below was met. The host adapter has its own
+19 tests, outside those totals: 17 pass, and 2 are expected failures for the two
+Engine issues described below. The app:
 
 - installs and runs with no network and no Node on the machine, and loads no
   browser module;
@@ -177,7 +175,8 @@ The app:
 - after a forced stop, leaves no Engine process and restores every idea, the
   half-typed one and the place in 4.0 to 5.4 s. The check waits for an autosave
   first, so up to 4 s of newer typing could still be lost;
-- keeps a copy of an unreadable draft and says so on screen.
+- keeps a copy of every unreadable draft, never saves over one that it could not
+  copy, and says so on screen.
 
 The ranges above and in the gates table cover all runs so far, including earlier
 versions of the spike, unless they say otherwise.
@@ -202,14 +201,15 @@ What the spike taught us:
 - **View rebuilds are the main performance risk.** Rebuilding a 500-item view
   first caused a stall over 100 ms on every return, up to 514 ms, on this fast
   machine. Reusing the shapes cut the longest frame while navigating to 55 ms. The
-  richer map raised it again, to between 104 and 159 ms over nine runs.
+  richer map raised it again, to between 97 and 159 ms over twelve runs.
 - **Following a relationship is inside its 100 ms limit only with almost no room.**
-  Seven runs took 78 to 187 ms at p95, and three were over. The Engine used up to
-  23 ms of each step, because `subgraph()` reads the whole graph on every call
-  ([engine#97](https://github.com/anokye-labs/kbexplorer-engine/issues/97)). With an
-  index built once in the spike's host, two runs took 69 and 63 ms to a topic with
-  11 items. Larger topics took 95 to 99 ms. Two of the slow runs are not fully
-  explained, and the host is a shared desktop with other programs running.
+  Seven runs took 78 to 187 ms at p95, and three were over. The Engine typically
+  used about 23 ms of each step, because `subgraph()` reads the whole graph on
+  every call ([engine#97](https://github.com/anokye-labs/kbexplorer-engine/issues/97)).
+  With an index built once in the spike's host, five runs took 50 to 72 ms to a
+  small topic. Topics with 89 and 500 items took 90 to 99 ms. Two of the slow runs
+  are not fully explained, and the host is a shared desktop with other programs
+  running.
 - **500 items are unlikely to fit a 36 px label each at 1080p.** This is reasoning,
   because nothing ran at 1080p. The spike draws up to 40
   items in full, as the web version does, and the rest as dots. A scrolling list
@@ -228,12 +228,12 @@ What the spike taught us:
     parses the raw Markdown instead.
   - `subgraph()` reads the whole graph on every call.
   - `related()` returns the top 12 only, and its result does not say so.
-- **Restricted content can still get through.** Engine issues
-  [#65](https://github.com/anokye-labs/kbexplorer-engine/issues/65),
-  [#66](https://github.com/anokye-labs/kbexplorer-engine/issues/66) and
-  [#70](https://github.com/anokye-labs/kbexplorer-engine/issues/70) are open. The
-  spike reproduced #66 and #70. They should be fixed before real knowledge goes on
-  a shared screen. The app must not add its own access rules.
+- **The app adds no access rules.** Who can see content follows from who has
+  access to the repository. The Engine also has an `access` setting for single
+  items, and it misses two ways of writing it
+  ([#66](https://github.com/anokye-labs/kbexplorer-engine/issues/66),
+  [#70](https://github.com/anokye-labs/kbexplorer-engine/issues/70)). The spike
+  reproduced both. Whether that matters for KBX-10 is a decision for its owner.
 
 Windows Sandbox works for repeatable local tests of behavior and recovery. It
 could not measure frame pacing here, because its remote display ran near 30 Hz.
@@ -248,7 +248,7 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 |---|---|---|
 | Cold start | p95 <= 8 s over 20 cold launches. | Not tested to this standard: first launches in Sandbox took 4.6 to 6.7 s, one per run; warm relaunches took 3.6 to 5.6 s. Needs 20 cold launches on the device. |
 | First usable view | <= 10 s; first interaction must not wait on full-graph layout. | Sandbox: 4.6 to 6.7 s to a focused, usable list, which waits for the Engine load. |
-| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | **Borderline.** Sandbox, two runs of the current code, 101 to 206 actions each, p95: focus 36 ms, open 85 and 56 ms, close 44 and 36 ms, idea 33 ms, following a relationship to an 11-item topic 69 and 63 ms. Following to larger topics took 95 to 99 ms, over 100 actions each. **Three of seven runs on earlier versions were over the limit, at up to 187 ms.** The first long page of real content took 194 ms to its first frame. Timed from the key reaching the app to the next XAML frame, so queued time and the display are excluded. |
+| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | **Borderline.** Sandbox, two runs of the current code, 101 to 206 actions each, p95: focus 36 ms, open 55 ms, close 37 ms, idea 33 ms, following a relationship to a small topic 65 and 72 ms. On earlier versions with the same index, following to larger topics took 90 to 99 ms, 100 actions each. **Three of seven runs before the index were over the limit, at up to 187 ms.** On real content, the first long page took 219 ms to its first frame, and the first follow after launch took 296 ms. Timed from the key reaching the app to the next XAML frame, so queued time and the display are excluded. |
 | Frame pacing | At 1080p/60 Hz with 500 visible items: p95 <= 16.7 ms and p99 <= 33.3 ms during a scripted five-minute scenario. | Not measurable in Sandbox: its remote display runs near 30 Hz (median 31 ms). |
 | Usability | At least 4/5 first-time participants complete both journeys without rescue; zero critical failures; at least five participants across two sessions. | Not run; participants and reference device unavailable. |
 | Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.4 s; autosave runs every 4 s. |
