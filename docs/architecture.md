@@ -26,6 +26,13 @@ flowchart LR
   C -.-> R
 ```
 
+> **Where the engine lives.** Source adapters, built-in providers,
+> orchestration and graph construction are in
+> [`kbexplorer-engine`](https://github.com/anokye-labs/kbexplorer-engine);
+> the template keeps the loaders' browser wrappers, store and rendering. For a
+> package-by-package treatment with diagrams and known gaps, see the
+> [system guide](system-guide.md).
+>
 > This document is the full architecture treatment. For the canonical,
 > file-by-file data-flow map of the reference implementation, see
 > [`kbexplorer-template/docs/SUBSYSTEMS.md`](https://github.com/anokye-labs/kbexplorer-template/blob/main/docs/SUBSYSTEMS.md).
@@ -110,14 +117,14 @@ a single resource by locator.
 
 The reference implementation defines two sources behind one engine-facing
 adapter, `RepoSource`
-([`repo-data.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/sources/repo-data.ts)),
+([`repo-data.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/sources/repo-data.ts)),
 which both implements the pure `Source` contract **and** exposes
 `getRepoData(): Promise<RepoData>` — the normalized bundle the engine consumes:
 
 | Source | Backed by | Affordance posture |
 |---|---|---|
-| [`ManifestSource`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/sources/manifest-source.ts) | a pre-built `repo-manifest.json` snapshot | every resource `['read']` only — a frozen snapshot has no staging area |
-| [`GitHubApiSource`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/sources/github-api-source.ts) | the live GitHub API | composite **Git ≠ GitHub** families; **per-retrieval** affordances |
+| [`ManifestSource`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/sources/manifest-source.ts) | a pre-built `repo-manifest.json` snapshot | every resource `['read']` only — a frozen snapshot has no staging area |
+| [`GitHubApiSource`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/sources/github-api-source.ts) | the live GitHub API | composite **Git ≠ GitHub** families; **per-retrieval** affordances |
 
 ### §4A The source / affordance model
 
@@ -207,7 +214,7 @@ composite source can keep the two universes distinct without the core having to
 enumerate every operation.
 
 Contract tests live in
-[`sources.test.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/__tests__/sources.test.ts).
+[`sources.test.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/__tests__/sources.test.ts).
 
 ---
 
@@ -226,7 +233,7 @@ for the exact shape.
 A provider may declare:
 
 - **`dependencies`** — provider ids it must run *after*. The
-  [`ProviderRegistry`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/providers.ts)
+  [`ProviderRegistry`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/providers.ts)
   topologically sorts by these, so a provider can read earlier providers' output
   through `context.existingNodes` to cross-reference and link.
 - **`requiredAffordances`** — what it needs from its source(s). Because
@@ -236,7 +243,7 @@ A provider may declare:
 The reference engine wires these built-ins from a `RepoData` bundle, each
 conditional on what the bundle actually carries (absent inputs ⇒ safe no-op) —
 see
-[`registerProviders()`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/loader.ts):
+[`registerProviders()`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/loader.ts):
 
 | Provider | Emits | Wired when |
 |---|---|---|
@@ -264,7 +271,7 @@ stable artifact everything downstream consumes.
 > fronted by an animated diagram.
 
 `loadKnowledgeBase(source, config)`
-([`loader.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/loader.ts))
+([`loader.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/loader.ts))
 is the one entry point:
 
 ```mermaid
@@ -295,7 +302,7 @@ only in which `Source` they construct:
 
 Post-provider work that used to be duplicated inline in both loaders is now a
 sequence of discrete, ordered `GraphTransform`s run by the orchestrator
-([`transforms.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/transforms.ts)).
+([`transforms.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/transforms.ts)).
 `DEFAULT_TRANSFORMS` (order is significant):
 
 1. `readmeTransform` — synthesize the README node and cross-link it to issues
@@ -310,7 +317,7 @@ Loaders carry **no** post-processing; they only build the `TransformContext`
 
 ### Building the pure graph
 
-[`buildGraph(nodes, clusters)`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/graph.ts):
+[`buildGraph(nodes, clusters)`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/graph.ts):
 
 1. **edges** — each `node.connections[]` becomes a deduped `KBEdge`
    (deduplicated by a directed key of `from`, `to`, `type`, and `relation`, so
@@ -431,7 +438,7 @@ flowchart LR
   Content[("content/<br/>knowledge graph")]
   Index["kbx search-index<br/>extract + embed"]
   Artifacts[(".search/<br/>index-meta.json · units.json · vectors.json")]
-  Serve["kbx search-serve /<br/>npx kbexplorer-search serve"]
+  Serve["npx @anokye-labs/kbexplorer-search serve"]
   SPA["kbexplorer-template SPA<br/>POST /search"]
   Content --> Index --> Artifacts --> Serve --> SPA
 ```
@@ -449,8 +456,7 @@ already uses for cross-source connection artifacts (see
 
 ### Index consumption
 
-`kbx search-serve` (equivalently `npx @anokye-labs/kbexplorer-search serve
---dir .search --port <port>`) loads the checked-in artifacts, builds an
+`npx @anokye-labs/kbexplorer-search serve --dir .search --port <port>` loads the checked-in artifacts, builds an
 in-memory vector index, embeds incoming queries, and exposes a small HTTP
 contract (`GET /health`, `GET /stats`, `POST /search`) that returns
 kbexplorer-native results — node IDs, titles, paths, clusters, snippets,
@@ -474,13 +480,13 @@ for the exact contract; this document does not restate the types.
 
 Tracked end to end by
 [kbexplorer-search#5](https://github.com/anokye-labs/kbexplorer-search/issues/5)
-("Epic: make kbexplorer-search a first-class part of the kbx system"). As of
-this writing, `kbexplorer-search` still inlines a mirror of the core graph
-types rather than depending on `@anokye-labs/kbexplorer-core` directly
-([search#7](https://github.com/anokye-labs/kbexplorer-search/issues/7)); the
+("Epic: make kbexplorer-search a first-class part of the kbx system").
+`kbexplorer-search` depends on `@anokye-labs/kbexplorer-core` directly; the
 `serve` bin and template contract parity (`graphRanking` / `suggestions`)
 landed via
 [search#6](https://github.com/anokye-labs/kbexplorer-search/issues/6).
+Lexical and vector paths are described in
+[the system guide's search chapter](system-guide/06-search.md).
 
 ---
 
@@ -520,10 +526,10 @@ consent"](https://github.com/anokye-labs/kbexplorer/issues/21) (closed).
 
 An **affordance** is a typed action — "given this context, what can I do, with
 what inputs/outputs?" — implemented once, behind one function:
-[`executeAffordance()`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/affordances/index.js).
+[`executeAffordance()`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/affordances/index.ts).
 It knows nothing about MCP, JSON-RPC, HTTP, or canvases. Consent is enforced
 **inside** that one function
-([`src/affordances/consent.js`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/affordances/consent.js))
+([`src/affordances/consent.ts`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/affordances/consent.ts))
 — **fail-closed**: an affordance that requires consent and doesn't have it
 raises `CONSENT_REQUIRED`/`CONSENT_DENIED` rather than proceeding, regardless of
 which adapter called it.
@@ -533,9 +539,9 @@ re-implement or bypass consent:
 
 | Adapter | Where | Notes |
 |---|---|---|
-| **Extension-tool adapter** (primary) | [`src/extension/tools.js`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/tools.js) | Registers affordances as built-in `tools` in the **same** `joinSession({ canvases, tools })` call that ships the canvas — in-process, no MCP config exists or is consulted on this path. |
-| **MCP adapter** (optional) | [`src/mcp/server.js`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/mcp/server.js), [`src/mcp/tools.js`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/mcp/tools.js) | The same affordances exposed as an MCP server for non-canvas hosts (plain `copilot -p`, other agents/clients). MCP config only matters here. |
-| **Canvas do-seam adapter** | [`src/extension/canvas-server.js`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/canvas-server.js) `POST /affordance/:name` | The loopback HTTP route the embeddable canvas calls for its `anchor`/`expand`/`trace`/`filter` actions ([template#194 / A5](https://github.com/anokye-labs/kbexplorer-cli/issues/194)). Routes straight through `executeAffordance` — same fail-closed gate, third surface after extension-tools and MCP. |
+| **Extension-tool adapter** (primary) | [`src/extension/tools.ts`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/tools.ts) | Registers affordances as built-in `tools` in the **same** `joinSession({ canvases, tools })` call that ships the canvas — in-process, no MCP config exists or is consulted on this path. |
+| **MCP adapter** (optional) | [`src/mcp/server.ts`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/mcp/server.ts), [`src/mcp/tools.ts`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/mcp/tools.ts) | The same affordances exposed as an MCP server for non-canvas hosts (plain `copilot -p`, other agents/clients). MCP config only matters here. |
+| **Canvas do-seam adapter** | [`src/extension/canvas-server.ts`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/canvas-server.ts) `POST /affordance/:name` | The loopback HTTP route the embeddable canvas calls for its `anchor`/`expand`/`trace`/`filter` actions ([template#194 / A5](https://github.com/anokye-labs/kbexplorer-cli/issues/194)). Routes straight through `executeAffordance` — same fail-closed gate, third surface after extension-tools and MCP. |
 
 The dependency arrow is **`affordances → {extension-tool adapter, MCP adapter,
 canvas adapter}`** — never the other direction, and never affordances coupled
@@ -559,7 +565,7 @@ implementation, change no core or engine code. Each seam below ships a
 ### Bring your own Source
 
 Implement the engine-facing
-[`RepoSource`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/sources/repo-data.ts)
+[`RepoSource`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/sources/repo-data.ts)
 (the pure `Source` contract *plus* `getRepoData()`), construct it, and hand it to
 `loadKnowledgeBase`:
 
@@ -589,9 +595,9 @@ await loadKnowledgeBase(new MyApiSource(), config);
 ```
 
 **Runnable references:**
-[`ManifestSource`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/sources/manifest-source.ts)
+[`ManifestSource`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/sources/manifest-source.ts)
 (the minimal read-only source) and
-[`GitHubApiSource`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/sources/github-api-source.ts)
+[`GitHubApiSource`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/sources/github-api-source.ts)
 (the composite §4A source).
 
 ### Bring your own Provider — via `defineProvider()`
@@ -603,7 +609,7 @@ reference it from `config.yaml` under `providers` with a `module` specifier — 
 core or engine code changes.
 
 The loader
-([`plugin-loader.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/plugin-loader.ts))
+([`plugin-loader.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/plugin-loader.ts))
 classifies the `module` specifier into exactly two accepted shapes, and rejects
 the rest:
 
@@ -653,7 +659,7 @@ export default defineProvider((config) => ({
 > always write the core signature.
 
 **Runnable example:**
-[`glossary-provider.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/providers/examples/glossary-provider.ts).
+[`glossary-provider.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/providers/examples/glossary-provider.ts).
 
 #### 2 · Third-party npm package (bare specifier)
 
@@ -747,13 +753,13 @@ render contract, and site-local `views/` lenses).
 
 ## Where things live
 
-| Layer / concern | Contract (`kbexplorer-core`) | Reference implementation (`kbexplorer-template`) |
+| Layer / concern | Contract (`kbexplorer-core`) | Reference implementation |
 |---|---|---|
-| Sources | [`source.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/source.ts) | [`src/engine/sources/`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/sources/repo-data.ts) |
-| Providers | [`provider.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/provider.ts) | [`src/engine/providers.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/providers.ts) · [`plugin-loader.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/plugin-loader.ts) |
-| Engine | [`graph.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/graph.ts) | [`loader.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/loader.ts) · [`orchestrator.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/orchestrator.ts) · [`transforms.ts`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/engine/transforms.ts) |
+| Sources | [`source.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/source.ts) | [`kbexplorer-engine` `src/sources/`](https://github.com/anokye-labs/kbexplorer-engine/tree/main/src/sources) |
+| Providers | [`provider.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/provider.ts) | [`providers.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/providers.ts) · [`plugin-loader.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/plugin-loader.ts) |
+| Engine | [`graph.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/graph.ts) | [`loader.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/loader.ts) · [`orchestrator.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/orchestrator.ts) · [`transforms.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/main/src/transforms.ts) |
 | Representation | [`representation.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/representation.ts) | [`src/representation/`](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/representation/registry.ts) |
-| Search (index production + consumption) | *(not yet — search#7)* | [`kbexplorer-search`](https://github.com/anokye-labs/kbexplorer-search) (separate repo/package), driven by [`kbx search-index` / `kbx search-serve`](https://github.com/anokye-labs/kbexplorer-cli) → [`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template) SPA (`POST /search`) |
+| Search (index production + consumption) | [`graph.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/graph.ts) types | [`kbexplorer-search`](https://github.com/anokye-labs/kbexplorer-search) (separate repo/package), indexed by [`kbx search-index`](https://github.com/anokye-labs/kbexplorer-cli) and served by its `serve` bin → [`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template) SPA (`POST /search`) |
 | Identity / relations | [`identity.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/identity.ts) · [`relations.ts`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/relations.ts) | — |
 
 Related repos: the

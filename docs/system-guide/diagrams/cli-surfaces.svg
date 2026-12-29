@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" width="1100" height="640" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">CLI surfaces and the shared affordance registry</title>
+  <desc id="d">kbx terminal commands, the Copilot extension tools, the loopback canvas server and the stdio MCP server are delivery adapters. The extension, canvas and MCP surfaces share one affordance registry that enforces consent for write and sample actions. Commands and affordances call the engine and search packages. kbx dev and build run Vite in the template checkout.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
+  </defs>
+  <rect width="1100" height="640" fill="#ffffff"/>
+  <text x="550" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#111827">@anokye-labs/kbx: surfaces and shared action layer</text>
+
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M400 140 L470 210"/>
+    <path d="M650 140 L560 210"/>
+    <path d="M910 140 L660 210"/>
+    <path d="M150 140 L150 420"/>
+    <path d="M550 290 L550 340"/>
+    <path d="M550 400 L400 420"/>
+    <path d="M550 400 L700 420"/>
+  </g>
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#a)">
+    <path d="M230 140 L230 180 L960 180 L960 420"/>
+  </g>
+
+  <g stroke-width="2">
+    <rect x="40" y="60" width="220" height="80" rx="8" fill="#fce7f3" stroke="#9d174d"/>
+    <rect x="300" y="60" width="200" height="80" rx="8" fill="#fce7f3" stroke="#9d174d"/>
+    <rect x="550" y="60" width="200" height="80" rx="8" fill="#fce7f3" stroke="#9d174d"/>
+    <rect x="800" y="60" width="220" height="80" rx="8" fill="#fce7f3" stroke="#9d174d"/>
+    <rect x="360" y="210" width="380" height="80" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="360" y="340" width="380" height="60" rx="8" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="80" y="420" width="360" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="560" y="420" width="270" height="70" rx="8" fill="#dcfce7" stroke="#166534"/>
+    <rect x="860" y="420" width="200" height="70" rx="8" fill="#ccfbf1" stroke="#0f766e"/>
+  </g>
+  <g text-anchor="middle" font-size="12" fill="#111827">
+    <g font-size="14" font-weight="700">
+      <text x="150" y="86">kbx &lt;command&gt;</text>
+      <text x="400" y="86">Copilot extension</text>
+      <text x="650" y="86">Canvas server</text>
+      <text x="910" y="86">kbx mcp</text>
+      <text x="550" y="236">Affordance registry</text>
+      <text x="550" y="366">Consent gate (write / sample classes)</text>
+      <text x="260" y="446">kbexplorer-engine</text>
+      <text x="695" y="446">kbexplorer-search</text>
+      <text x="960" y="446">template (Vite)</text>
+    </g>
+    <text x="150" y="108">21 commands incl.</text>
+    <text x="150" y="124">manifest, graph, search</text>
+    <text x="400" y="108">tool adapters</text>
+    <text x="650" y="108">127.0.0.1 ephemeral port</text>
+    <text x="650" y="124">HTTP + SSE</text>
+    <text x="910" y="108">stdio only</text>
+    <text x="550" y="256">query_node · graph_neighbors · trace · search · llm_context</text>
+    <text x="550" y="274">audit · affected · derive · job operations (preview, apply, PR, …)</text>
+    <text x="550" y="386">fails closed without approval</text>
+    <text x="260" y="468">loadKnowledgeBase / buildManifest</text>
+    <text x="695" y="468">index, query, extraction</text>
+    <text x="960" y="468">dev / build</text>
+  </g>
+
+  <g transform="translate(40 540)">
+    <rect width="1020" height="70" rx="8" fill="#f9fafb" stroke="#9ca3af"/>
+    <text x="14" y="24" font-size="12" font-weight="700" fill="#111827">Legend</text>
+    <path d="M70 20 L120 20" stroke="#1f2937" stroke-width="1.8" marker-end="url(#a)"/>
+    <text x="128" y="24" font-size="12" fill="#111827">calls</text>
+    <path d="M200 20 L250 20" stroke="#1f2937" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a)"/>
+    <text x="258" y="24" font-size="12" fill="#111827">spawns a subprocess in the template checkout</text>
+    <text x="14" y="52" font-size="12" fill="#374151">Terminal commands call libraries directly; affordance operations back the three interactive delivery adapters.</text>
+  </g>
+</svg>

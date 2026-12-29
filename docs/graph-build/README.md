@@ -11,6 +11,11 @@ These pages are the narrative companion to
 Where architecture states the contract, these pages walk it end to end, each
 fronted by an animated diagram of the stage it describes.
 
+> These pages are grounded at template `v0.4.1`, a historical snapshot; the
+> showcase now builds `v0.4.2`. Since then the engine code has moved to
+> [`kbexplorer-engine`](https://github.com/anokye-labs/kbexplorer-engine); see
+> the [system guide](../system-guide.md) for the current layout.
+
 | Document | What it covers |
 |----------|---------------|
 | [Baked vs live](baked-vs-live.md) | The one pipeline fed by two sources. `VITE_KB_LOCAL=true` selects a build-time-baked manifest (zero API calls); the default selects the live GitHub API. Both converge on `loadKnowledgeBase(source, config)`. |

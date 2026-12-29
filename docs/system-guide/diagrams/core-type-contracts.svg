@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 820" width="1100" height="820" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">Core type and interface contracts and how they relate</title>
+  <desc id="d">Source retrieves Resources. GraphProvider receives a ProviderContext and returns a ProviderResult of KBNode and KBEdge. A KBGraph aggregates KBNode, KBEdge, Cluster and related ids. A KBNode carries Connections from which edges are built, a NodeSource variant, an optional DisplayMode, entityType and JSON-LD, access labels and provenance. A Representation renders a KBGraph. A GraphStore caches ProviderResult values.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
+    <marker id="o" viewBox="0 0 12 10" refX="1" refY="5" markerWidth="11" markerHeight="9" orient="auto"><path d="M0 5L6 1L12 5L6 9z" fill="#1f2937"/></marker>
+  </defs>
+  <rect width="1100" height="820" fill="#ffffff"/>
+  <text x="550" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#111827">@anokye-labs/kbexplorer-core 0.6.0 — contract map</text>
+
+  <g stroke="#1f2937" stroke-width="1.6" fill="none">
+    <path d="M250 115 L300 115" marker-end="url(#a)"/>
+    <path d="M580 170 L580 230" marker-end="url(#a)"/>
+    <path d="M400 110 L440 110" marker-end="url(#a)" stroke-dasharray="6 4"/>
+    <path d="M780 110 L720 110" marker-end="url(#a)"/>
+    <path d="M370 320 L440 320" marker-start="url(#o)"/>
+    <path d="M370 560 L440 500" marker-end="url(#a)"/>
+    <path d="M780 320 L720 320" marker-end="url(#a)"/>
+    <path d="M230 430 L230 470" marker-end="url(#a)" stroke-dasharray="6 4"/>
+    <path d="M580 610 L580 660" marker-end="url(#a)" stroke-dasharray="6 4"/>
+  </g>
+
+  <g stroke-width="2">
+    <rect x="30" y="60" width="220" height="110" rx="8" fill="#f1f5f9" stroke="#334155"/>
+    <rect x="300" y="60" width="100" height="110" rx="8" fill="#f1f5f9" stroke="#334155"/>
+    <rect x="440" y="60" width="280" height="110" rx="8" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="780" y="60" width="290" height="110" rx="8" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="440" y="230" width="280" height="380" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="90" y="230" width="280" height="200" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="90" y="470" width="280" height="180" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="780" y="230" width="290" height="170" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="780" y="470" width="290" height="110" rx="8" fill="#ccfbf1" stroke="#0f766e"/>
+    <rect x="440" y="660" width="280" height="80" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+  </g>
+
+  <g font-size="12" fill="#111827" font-family="ui-monospace, Consolas, monospace">
+    <text x="40" y="82" font-weight="700" font-size="14">Source</text>
+    <text x="40" y="102">id, name</text>
+    <text x="40" y="118">possibleAffordances?</text>
+    <text x="40" y="134">retrieve(query)</text>
+    <text x="40" y="150">get?(href)</text>
+
+    <text x="310" y="82" font-weight="700" font-size="14">Resource</text>
+    <text x="310" y="102">href, kind</text>
+    <text x="310" y="118">affordances</text>
+    <text x="310" y="134">links</text>
+    <text x="310" y="150">body</text>
+
+    <text x="450" y="82" font-weight="700" font-size="14">GraphProvider</text>
+    <text x="450" y="102">id, name, dependencies?</text>
+    <text x="450" y="118">requiredAffordances?</text>
+    <text x="450" y="134">resolve(ctx) → ProviderResult</text>
+    <text x="450" y="154">ctx: config, existingNodes, sources?</text>
+
+    <text x="790" y="82" font-weight="700" font-size="14">ProviderModule (loadable)</text>
+    <text x="790" y="102">default: ProviderFactory</text>
+    <text x="790" y="118">apiVersion? (host: 1.1.0)</text>
+    <text x="790" y="134">capabilities?</text>
+    <text x="790" y="150">views?  (render entry specifier)</text>
+
+    <text x="450" y="254" font-weight="700" font-size="14">KBNode</text>
+    <text x="450" y="276">id, title, cluster</text>
+    <text x="450" y="292">content (HTML), rawContent</text>
+    <text x="450" y="308">source: NodeSource</text>
+    <text x="450" y="324">connections: Connection[]</text>
+    <text x="450" y="340">parent?, nodeType?</text>
+    <text x="450" y="366" font-weight="700">presentation</text>
+    <text x="450" y="382">display?: DisplayMode</text>
+    <text x="450" y="398">lenses?, defaultLens?</text>
+    <text x="450" y="414">emoji?, image?, pageTheme?</text>
+    <text x="450" y="440" font-weight="700">typed data</text>
+    <text x="450" y="456">entityType?, jsonld?, data?</text>
+    <text x="450" y="472">sourceFile?</text>
+    <text x="450" y="498" font-weight="700">identity and governance</text>
+    <text x="450" y="514">identity?, identityClaims?</text>
+    <text x="450" y="530">access?, redaction?</text>
+    <text x="450" y="546">derivation?, derived?</text>
+    <text x="450" y="562">affordances?, links?</text>
+    <text x="450" y="578">provider?</text>
+    <text x="450" y="594">extends Provenance</text>
+
+    <text x="100" y="254" font-weight="700" font-size="14">KBGraph</text>
+    <text x="100" y="278">nodes: KBNode[]</text>
+    <text x="100" y="296">edges: KBEdge[]</text>
+    <text x="100" y="314">clusters: Cluster[]</text>
+    <text x="100" y="332">related: Record&lt;id, id[]&gt;</text>
+    <text x="100" y="362" font-weight="700">Cluster</text>
+    <text x="100" y="380">id, name, color, tokens?</text>
+
+    <text x="100" y="494" font-weight="700" font-size="14">KBEdge</text>
+    <text x="100" y="516">from, to, type: EdgeType</text>
+    <text x="100" y="534">description, weight</text>
+    <text x="100" y="552">source: inline | frontmatter</text>
+    <text x="100" y="568">        | inferred</text>
+    <text x="100" y="586">relation?, relationRaw?</text>
+    <text x="100" y="604">derivation?, access?</text>
+    <text x="100" y="622">extends Provenance</text>
+
+    <text x="790" y="254" font-weight="700" font-size="14">Connection (on a node)</text>
+    <text x="790" y="278">to: node id</text>
+    <text x="790" y="296">description</text>
+    <text x="790" y="314">type?: EdgeType</text>
+    <text x="790" y="332">source?: EdgeSource</text>
+    <text x="790" y="350">weight?, relation?</text>
+    <text x="790" y="380">→ becomes a KBEdge</text>
+
+    <text x="790" y="494" font-weight="700" font-size="14">Representation&lt;Out&gt;</text>
+    <text x="790" y="516">target: RepresentationTarget</text>
+    <text x="790" y="534">render(graph: KBGraph, options?)</text>
+    <text x="790" y="556">json-ld | llm-context | spa | canvas</text>
+
+    <text x="450" y="684" font-weight="700" font-size="14">GraphStore&lt;ProviderResult&gt;</text>
+    <text x="450" y="706">get / put / delete / invalidate</text>
+    <text x="450" y="724">api 1.0.0, content-hash keys</text>
+  </g>
+
+  <g font-size="11" fill="#374151">
+    <text x="254" y="108">returns</text>
+    <text x="404" y="102">ctx</text>
+    <text x="722" y="102">builds</text>
+    <text x="586" y="206">emits nodes + edges</text>
+    <text x="378" y="312">contains</text>
+    <text x="236" y="454">edges[] of</text>
+    <text x="378" y="520">by id</text>
+    <text x="724" y="312">on node</text>
+    <text x="586" y="640">result cached by</text>
+  </g>
+
+  <g transform="translate(30 758)">
+    <rect width="1040" height="48" rx="8" fill="#f9fafb" stroke="#9ca3af"/>
+    <text x="14" y="30" font-size="13" font-weight="700" fill="#111827">Legend</text>
+    <path d="M80 26 L130 26" stroke="#1f2937" stroke-width="1.6" marker-end="url(#a)"/>
+    <text x="138" y="30" font-size="12" fill="#111827">produces / consumes</text>
+    <path d="M300 26 L350 26" stroke="#1f2937" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a)"/>
+    <text x="358" y="30" font-size="12" fill="#111827">optional / context / cache</text>
+    <path d="M560 26 L610 26" stroke="#1f2937" stroke-width="1.6" marker-start="url(#o)"/>
+    <text x="618" y="30" font-size="12" fill="#111827">◆ aggregates</text>
+    <text x="760" y="30" font-size="12" fill="#374151">? = optional field. Abridged; see Core.</text>
+  </g>
+</svg>

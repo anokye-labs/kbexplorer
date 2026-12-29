@@ -59,10 +59,10 @@ GitHub Copilot app via `open_canvas`, backed by `canvas.html` — an
 
 `kbexplorer-cli` — not GitHub Pages, not any static host. The CLI's extension
 declares a canvas
-([`src/extension/canvas.js`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/canvas.js)
+([`src/extension/canvas.ts`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/canvas.ts)
 `buildCanvasOptions()`), and when an agent opens it, the CLI starts (or
 rehydrates) **one loopback HTTP server per canvas `instanceId`**
-([`src/extension/canvas-server.js`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/canvas-server.js)),
+([`src/extension/canvas-server.ts`](https://github.com/anokye-labs/kbexplorer-cli/blob/main/src/extension/canvas-server.ts)),
 bound to `127.0.0.1:0` (an OS-assigned ephemeral port — never a routable
 interface). That server serves whichever build directory it resolves
 (`KBX_CANVAS_BUILD_DIR` override, else `<template>/dist`, else `<host>/dist/kb`)

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 880" width="1100" height="880" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">How the template chooses what to render for a node</title>
+  <desc id="d">A representation target is resolved from the registry: spa, json-ld, llm-context or copilot. Inside the reading view, node.display selects a renderer: code, tree, file-list, table, diagram, rich-markdown, homepage, gallery, or default prose. Only when display is entity does the viewer registry run: it tries the node type definition's viewer key, then entityType, then JSON-LD @type values, and finally GenericStructuredView. Prose content upgrades fenced blocks.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
+  </defs>
+  <rect width="1100" height="880" fill="#ffffff"/>
+  <text x="550" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#111827">Template rendering and viewer resolution (v0.4.2)</text>
+
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M550 110 L550 140"/>
+    <path d="M550 200 L550 240"/>
+    <path d="M430 270 L330 270 L330 320"/>
+    <path d="M670 270 L820 270 L820 320"/>
+    <path d="M820 380 L820 420"/>
+    <path d="M820 490 L820 520"/>
+    <path d="M820 590 L820 620"/>
+    <path d="M820 690 L820 720"/>
+    <path d="M330 640 L330 690"/>
+  </g>
+
+  <g stroke-width="2">
+    <rect x="300" y="50" width="500" height="60" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="300" y="140" width="500" height="60" rx="8" fill="#ccfbf1" stroke="#0f766e"/>
+    <path d="M550 240 L670 270 L550 300 L430 270 Z" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="80" y="320" width="500" height="320" rx="8" fill="#f1f5f9" stroke="#334155"/>
+    <rect x="80" y="690" width="500" height="80" rx="8" fill="#ccfbf1" stroke="#0f766e"/>
+    <rect x="660" y="320" width="320" height="60" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="660" y="420" width="320" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="660" y="520" width="320" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="660" y="620" width="320" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="660" y="720" width="320" height="60" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+  </g>
+
+  <g text-anchor="middle" font-size="12" fill="#111827">
+    <text x="550" y="75" font-size="14" font-weight="700">KBGraph → RepresentationRegistry.resolve(target)</text>
+    <text x="550" y="96">spa · json-ld · llm-context · copilot (canvas); unknown target throws</text>
+    <text x="550" y="165" font-size="14" font-weight="700">ReadingView.renderContent(node)</text>
+    <text x="550" y="186">spa / copilot views; data targets never reach here</text>
+    <text x="550" y="268" font-size="13" font-weight="700">switch (node.display)</text>
+    <text x="550" y="284">'entity' ?</text>
+    <text x="380" y="262" font-size="11">any other value</text>
+    <text x="745" y="262" font-size="11">'entity'</text>
+  </g>
+
+  <g font-size="12" fill="#111827" font-family="ui-monospace, Consolas, monospace">
+    <text x="100" y="344" font-weight="700" font-family="-apple-system, Segoe UI, sans-serif" font-size="14">display value → renderer</text>
+    <text x="100" y="372">code → source file viewer</text>
+    <text x="100" y="396">tree → directory tree</text>
+    <text x="100" y="420">file-list → file list</text>
+    <text x="100" y="444">table → table view</text>
+    <text x="100" y="468">diagram → Mermaid (fallback if unsupported)</text>
+    <text x="100" y="492">rich-markdown → document view + block renderers</text>
+    <text x="100" y="516">homepage → constellation hero + widgets</text>
+    <text x="100" y="540">gallery → gallery view</text>
+    <text x="100" y="564">(default) → prose (node.content HTML)</text>
+    <text x="100" y="600" font-family="-apple-system, Segoe UI, sans-serif">The viewer registry is NOT consulted on this branch.</text>
+    <text x="100" y="620" font-family="-apple-system, Segoe UI, sans-serif">source.type only drives the source badge.</text>
+  </g>
+
+  <g text-anchor="middle" font-size="12" fill="#111827">
+    <text x="330" y="718" font-size="14" font-weight="700">ProseContent fenced-block upgrades</text>
+    <text x="330" y="738">mermaid (strict) · rich-markdown blocks</text>
+    <text x="330" y="756">provider SVG shown as inert &lt;img&gt; data URL</text>
+    <text x="820" y="345" font-size="14" font-weight="700">resolveViewer(node)</text>
+    <text x="820" y="364">keys are lower-cased; last registration wins</text>
+    <text x="820" y="446" font-size="13" font-weight="700">1. resolveType(entityType)?.viewer</text>
+    <text x="820" y="468">node-type registry may map a type to a key</text>
+    <text x="820" y="546" font-size="13" font-weight="700">2. entityType</text>
+    <text x="820" y="568">e.g. person, squad, workflow, decision</text>
+    <text x="820" y="646" font-size="13" font-weight="700">3. each jsonld @type</text>
+    <text x="820" y="668">first registered match</text>
+    <text x="820" y="745" font-size="13" font-weight="700">4. GenericStructuredView</text>
+    <text x="820" y="765">always renders something</text>
+  </g>
+  <g font-size="11" fill="#374151">
+    <text x="830" y="405">first match wins ↓</text>
+  </g>
+
+  <g transform="translate(80 810)">
+    <rect width="900" height="52" rx="8" fill="#f9fafb" stroke="#9ca3af"/>
+    <text x="14" y="22" font-size="12" font-weight="700" fill="#111827">Legend</text>
+    <path d="M70 18 L120 18" stroke="#1f2937" stroke-width="1.8" marker-end="url(#a)"/>
+    <text x="128" y="22" font-size="12" fill="#111827">control flow</text>
+    <rect x="230" y="10" width="20" height="14" fill="#fef3c7" stroke="#92400e"/>
+    <text x="258" y="22" font-size="12" fill="#111827">decision</text>
+    <rect x="340" y="10" width="20" height="14" fill="#dbeafe" stroke="#1d4ed8"/>
+    <text x="368" y="22" font-size="12" fill="#111827">viewer lookup chain (numbered order)</text>
+    <text x="14" y="44" font-size="12" fill="#374151">Built-in viewers: workflow, action, skill, person, squad, workstream, mission, priority, cycle, org, team, system-of-record, service, decision.</text>
+  </g>
+</svg>
