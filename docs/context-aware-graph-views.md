@@ -110,42 +110,45 @@ interface PageContext {
   repositoryId?: string;
 }
 
-type ViewContents =
-  | NeighborhoodContents
-  | TreeContents
-  | RosterContents
-  | CouplingContents
-  | ConnectionsContents;
+interface PageContents {
+  graph?: NeighborhoodContents | TreeContents;     // absent: today's graph
+  body: (RosterContents | CouplingContents)[];
+  connections: ConnectionsContents;
+  facts: Record<string, ItemFacts>;                // every work item or group named above
+}
+
+interface ItemFacts {
+  state: ItemState;
+  reason: string;
+  progress: { done: number; total: number };       // total leaves out Dropped items
+  openBlockers: number;                            // known even when names are not loaded
+  totalBlockers: number;
+}
 
 interface NeighborhoodContents {
   kind: 'neighborhood';
   itemId: string;
   parentIds: string[];
   childIds: string[];
-  blockedByIds: string[];
+  blockedByIds: string[];                          // the blockers whose names are loaded
   blocksIds: string[];
-  state: ItemState;
-  reason: string;
 }
 
 interface TreeContents {
   kind: 'tree';
   topIds: string[];
   childrenById: Record<string, string[]>;
-  statesById: Record<string, ItemState>;
 }
 
 interface RosterContents {
   kind: 'roster';
   groups: { id: string; label: string; itemIds: string[] }[];
-  statesById: Record<string, ItemState>;
 }
 
 interface CouplingContents {
   kind: 'coupling';
   groupIds: string[];
   blockingLinks: { fromGroupId: string; toGroupId: string; count: number }[];
-  completedByGroupId: Record<string, number>;
 }
 
 interface ConnectionsContents {
@@ -169,8 +172,9 @@ types a view is for, and the current page as an input.
 
 **The contents are plain data too.** `PageContext` supplies the current page and,
 when it belongs to an entity or repository, their ids. The engine takes the graph,
-`PageContext`, and the selected `GraphViewSpec`, then returns the plain-data
-`ViewContents` union above. Core defines these exact types in
+`PageContext`, and the selected `GraphViewSpec`, then returns one `PageContents` for the
+whole page. States, progress and blocker counts sit once in `facts`, so every part of the
+page agrees. People have no work state, so an org chart has no facts. Core defines these exact types in
 [core#105](https://github.com/anokye-labs/kbexplorer-core/issues/105), before the engine
 or template work starts; this sketch keeps incompatible engine/template shapes out
 of the design.
