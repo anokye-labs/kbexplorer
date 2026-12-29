@@ -70,7 +70,9 @@ flowchart TD
   pin -->|No| find{"Does this entity type have a view?"}
   find -->|Yes| work["Engine works out the contents"]
   find -->|No| today["Use the view the reader last picked"]
-  work --> draw["The existing graph canvas draws them"]
+  work --> draw["The existing graph canvas draws it"]
+  pinned --> draw
+  today --> draw
 ```
 
 The first match wins: a setting on the item, site settings, the provider or
@@ -86,7 +88,7 @@ interface GraphViewSpec {
   id: string;              // 'neighborhood', 'org-chart'
   label: string;
   appliesTo: string[];     // entity types: 'epic', 'feature', 'person'
-  layout: string;          // open set: 'layered', 'tree', 'roster', 'matrix', 'force'
+  layout: string;          // graph canvas only, open set: 'layered', 'tree', 'force'
   scope: { kind: 'around' | 'members' | 'all'; hops?: number };
   roles: {                 // what the links mean in this view
     hierarchy?: HierarchyMatch[];  // contains, reports-to
@@ -106,6 +108,22 @@ interface FlowMatch {
 **This builds on what the template has.** Its `GraphView` already holds an id, a name,
 a layout and a function that picks the nodes. Two things are missing: which entity
 types a view is for, and the current page as an input.
+
+**The contents are plain data too.** The engine takes the graph, the current page's id
+and the spec, and returns one of these. Core defines their exact types in
+[core#105](https://github.com/anokye-labs/kbexplorer-core/issues/105), before the engine
+or template work starts.
+
+| Contents | Holds | Drawn in |
+|---|---|---|
+| Neighborhood | The item, its parent, its children, what blocks it and what it blocks | Graph |
+| Tree | The top items and the children of each | Graph |
+| Roster | One row per group, with its items and their states | Page body |
+| Coupling | The groups, and the number of blocking links between each pair | Page body |
+| Connections | Named groups of items, each with a total | Connections |
+
+Roster and coupling are not graph layouts. They use the same link roles, and page
+viewers draw them.
 
 **Page viewers use work already planned** in the
 [structured-file design](structured-file-visualization.md). A viewer is given only its
@@ -180,14 +198,18 @@ each other and with the totals. A parent with some Ready and some Blocked work i
 In progress, and its page says how much is blocked. Progress totals count each
 lowest-level item once, as Done out of all that are not Dropped.
 
+If parent links in the data ever form a loop, the parent links inside that loop are
+ignored. Its items then count as having no parent, so the totals always finish.
+
 ## Several repositories
 
 A project spans repositories, and three things must change for that:
 
 - **Ids.** An issue is `issue-N` and a pull request is `pr-N` today. On 2026-12-29,
   186 issue numbers were in use in more than one KBX repository. The main repository
-  keeps its ids, so existing links work. Every issue and pull request from another
-  repository includes the owner and repository in its id and identity.
+  keeps its ids, so existing links work. Everything read from another repository
+  includes the owner and repository in its id and identity, and links to it use that
+  id. This covers issues, pull requests and the repository's own node (`repo-meta`).
 - **References.** `#12` means the repository the text came from. `owner/repo#12` and
   full GitHub addresses mean the repository they name. Each becomes a link to that
   item in the graph, or to GitHub when the item is not in the graph.
