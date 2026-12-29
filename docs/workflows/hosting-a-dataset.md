@@ -117,10 +117,12 @@ For details on how the search corpus is built, see
 | Variable | Purpose | Required |
 |----------|---------|----------|
 | `VITE_KB_LOCAL` | `true` for self-contained local mode | Build time |
-| `VITE_KB_HOST_ROOT` | Path to the host repo's root (for the showcase pattern) | Build time |
 | `VITE_BASE_PATH` | URL base path (e.g. `/kbexplorer/`) | Build time |
 | `GH_TOKEN` | GitHub token for manifest generation (issues/PRs) | Build time (best-effort) |
 | `VITE_SEARCH_SERVICE_URL` | URL of the search service | Runtime (optional) |
+
+For the showcase, `kbx manifest` runs from the host root and discovers the
+template in `.kbx/`; no `VITE_KB_HOST_ROOT` setting is used.
 
 ## Next steps
 
