@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 860" width="1100" height="860" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
   <title id="t">Search paths: lexical, vector and the local fallbacks</title>
-  <desc id="d">Index building extracts access-filtered units from the graph. The lexical branch (library API writeLexicalArtifacts) needs no credentials. The vector branch (kbx search-index or the library) calls the OpenAI embeddings API. At query time, the kbexplorer-search HTTP server picks BM25 for lexical artifacts and cosine otherwise. kbx search always uses cosine and needs an API key. The CLI canvas uses cosine and falls back to a substring search over authored content when that fails. The template always has its own local text search and optionally calls an HTTP search service.</desc>
+  <desc id="d">Index building extracts access-filtered units from the graph. The lexical branch (library API writeLexicalArtifacts) needs no credentials. The vector branch uses an embedding provider; the CLI defaults to OpenAI. At query time, the kbexplorer-search HTTP server picks BM25 for lexical artifacts and cosine otherwise. kbx search uses cosine and defaults to OpenAI. Index and query flags override configured artifact directory and provider; only indexing uses the configured model. The CLI canvas uses cosine and falls back to a substring search over authored content when that fails. The full-page template has local text search and optionally calls an HTTP search service.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
   </defs>
@@ -28,7 +28,7 @@
     <text x="330" y="214" font-size="14" font-weight="700">LEXICAL (BM25) — zero credential</text>
     <text x="330" y="236">writeLexicalArtifacts() — library API only</text>
     <text x="330" y="254">(no kbx command builds it)</text>
-    <text x="770" y="214" font-size="14" font-weight="700">VECTOR — needs OPENAI_API_KEY</text>
+    <text x="770" y="214" font-size="14" font-weight="700">VECTOR — OpenAI default requires key</text>
     <text x="770" y="236">kbx search-index → generateEmbeddings()</text>
     <text x="770" y="254">→ writeArtifacts()</text>
     <text x="330" y="335">index-meta (providerType: lexical), units,</text>
@@ -80,12 +80,12 @@
     <text x="165" y="525">127.0.0.1:7700, no auth</text>
     <text x="165" y="646">cosine brute force</text>
     <text x="165" y="746">BM25, no key</text>
-    <text x="430" y="525">reads .search/</text>
-    <text x="430" y="646">requires API key</text>
-    <text x="640" y="525">POST /search</text>
+    <text x="430" y="525">reads configured artifact dir</text>
+    <text x="430" y="646">OpenAI default needs key</text>
+    <text x="640" y="525">canvas HTTP / MCP tool</text>
     <text x="640" y="646">OpenAI + .search/</text>
     <text x="640" y="746">authoredContent only</text>
-    <text x="935" y="525">always available</text>
+    <text x="935" y="525">when search is enabled</text>
     <text x="935" y="646">plus semantic if URL set</text>
     <text x="656" y="684" text-anchor="start" font-size="11">on any error: degraded</text>
     <text x="520" y="463" font-size="11">optional: POST /search when VITE_SEARCH_SERVICE_URL is set</text>

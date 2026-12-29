@@ -59,7 +59,7 @@ repository's default branch.
 |---|---|---|
 | kbexplorer-core | 0.6.0 | [`d61cdcf`](https://github.com/anokye-labs/kbexplorer-core/commit/d61cdcf434d74339710acac00296c0933c992388) |
 | kbexplorer-engine | 0.1.1 | [`e4f7fff`](https://github.com/anokye-labs/kbexplorer-engine/commit/e4f7fffe71d75d01fe1e9fcdffc714b1defc8534) |
-| kbexplorer-cli | 0.2.1 | [`6399384`](https://github.com/anokye-labs/kbexplorer-cli/commit/639938425d18daf1c9bd3b3a6215ae40decaedd6) |
+| kbexplorer-cli | 0.2.1 | [`31d85f5`](https://github.com/anokye-labs/kbexplorer-cli/commit/31d85f5c53b513d74c2f4ab236f6e1d920105617) |
 | kbexplorer-template | 0.4.2 | [`1cc6fa4`](https://github.com/anokye-labs/kbexplorer-template/commit/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519) |
 | kbexplorer-search | 0.1.1 | [`be89ebc`](https://github.com/anokye-labs/kbexplorer-search/commit/be89ebc17196f58a8e6ba4d87c4df877e7ce0265) |
 | kbexplorer-provider-rich-markdown | 0.1.3 | [`e0dc773`](https://github.com/anokye-labs/kbexplorer-provider-rich-markdown/commit/e0dc773d09e66699bc47ffa223cba409df100240) |

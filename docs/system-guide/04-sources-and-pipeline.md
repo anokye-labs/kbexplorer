@@ -26,10 +26,16 @@ or unauthorized load can produce a smaller graph without failing.
 
 `buildManifest`
 ([`build-manifest.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/e4f7fffe71d75d01fe1e9fcdffc714b1defc8534/src/sources/build-manifest.ts))
-serializes a repository into a `RepoManifest` JSON file. `kbx manifest` and
-`kbx build` call it. The Template's local mode imports the generated manifest
-and reads it with `ManifestSource`, which is how a static site can be built
-with no runtime API access.
+shapes source data into a serializable `RepoManifest`; the caller writes it.
+`kbx manifest` uses it, while `kbx build` first tries the installed Template's
+manifest script and falls back to the Engine builder. The Template's local
+mode imports the generated manifest and reads it with `ManifestSource`, which
+is how a static site can be built with no runtime API access.
+
+The caller supplies `configRaw` and may fix `generatedAt` for deterministic
+comparisons. `augmentFrom` overlays work data from a second source; PR users and
+assignees are not preserved in the snapshot. `listFiles` is reconstructed
+rather than serialized.
 
 ## `loadKnowledgeBase`
 
@@ -52,7 +58,8 @@ It then:
 6. extracts clusters;
 7. calls `buildGraph`.
 
-`VITE_KB_GRAPH_STORE=sqlite` (default `off`) switches to
+Passing `VITE_KB_GRAPH_STORE: 'sqlite'` in the Engine environment (default
+`off`; ambient variables are not read by store configuration) switches to
 `orchestrateWithProviderResultStore` backed by `SQLiteGraphStore`.
 
 ## Transforms
@@ -71,10 +78,11 @@ It then:
 [`graph.ts`](https://github.com/anokye-labs/kbexplorer-engine/blob/e4f7fffe71d75d01fe1e9fcdffc714b1defc8534/src/graph.ts)
 is a pure function over nodes and clusters:
 
-1. **Access gate** — withheld nodes are removed before anything else sees them.
+1. **Access gate** — withheld nodes are removed from graph assembly. Providers,
+   transforms, cluster extraction and optional caching have already run.
 2. **Layer** — each node gets `layer`.
 3. **Index** — by id. A cross-provider id collision logs a warning; the last
-   node wins.
+   node wins for lookup; both remain in the node array.
 4. **Edges** — from each `node.connections` entry whose target exists (default
    `type: 'references'`, `source: 'frontmatter'`), plus an inferred `contains`
    edge for every `parent`. Duplicates are removed on

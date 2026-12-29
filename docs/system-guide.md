@@ -10,6 +10,11 @@ Source statements are grounded in the commits listed in
 Where the code and the intended design differ, the guide describes the code and
 lists the difference under
 [known gaps](system-guide/09-extensibility-and-operations.md#known-gaps).
+The Engine and CLI chapters also incorporate their repository-local internals
+guides (Engine documentation commit `12e085f39f505d662afa407c84be140022efda68`;
+CLI documentation commit `a7bd3e870c643fd342d2e92817795ecfc553d48e`).
+Those documentation commits were not published when reviewed; citations in
+this guide link to the corresponding published source revisions instead.
 
 ![KBX package dependency topology](system-guide/diagrams/package-topology.svg)
 
@@ -19,9 +24,9 @@ lists the difference under
 2. [Contracts and graph model](system-guide/02-contracts-and-graph-model.md): `KBGraph`, nodes, edges, sources, representations, access
 3. [Providers and the registry](system-guide/03-providers.md): built-ins, external modules, compatibility, rich Markdown
 4. [Sources, manifest and pipeline](system-guide/04-sources-and-pipeline.md): adapters, `loadKnowledgeBase`, transforms, `buildGraph`
-5. [Engine internals](system-guide/05-engine-internals.md): modules, node types, query, caching
+5. [Engine internals](system-guide/05-engine-internals.md): entry points, identity, validation, query and caching
 6. [Search](system-guide/06-search.md): lexical vs vector, optional HTTP, each surface's behaviour
-7. [CLI internals](system-guide/07-cli.md): commands, affordances, consent, canvas and MCP servers
+7. [CLI internals](system-guide/07-cli.md): commands, composite ingestion, manifests, affordances and adapters
 8. [Template and rendering](system-guide/08-template-and-rendering.md): loaders, representation targets, viewer resolution
 9. [Extensibility and operations](system-guide/09-extensibility-and-operations.md): extension points, trust boundaries, gaps, revisions
 
