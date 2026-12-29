@@ -103,16 +103,77 @@ interface FlowMatch {
   relation: string;
   firstIs: 'source' | 'target';    // which end comes first, such as the blocker
 }
+
+interface PageContext {
+  pageId: string;
+  entityId?: string;
+  repositoryId?: string;
+}
+
+type ViewContents =
+  | NeighborhoodContents
+  | TreeContents
+  | RosterContents
+  | CouplingContents
+  | ConnectionsContents;
+
+interface NeighborhoodContents {
+  kind: 'neighborhood';
+  itemId: string;
+  parentIds: string[];
+  childIds: string[];
+  blockedByIds: string[];
+  blocksIds: string[];
+  state: ItemState;
+  reason: string;
+}
+
+interface TreeContents {
+  kind: 'tree';
+  topIds: string[];
+  childrenById: Record<string, string[]>;
+  statesById: Record<string, ItemState>;
+}
+
+interface RosterContents {
+  kind: 'roster';
+  groups: { id: string; label: string; itemIds: string[] }[];
+  statesById: Record<string, ItemState>;
+}
+
+interface CouplingContents {
+  kind: 'coupling';
+  groupIds: string[];
+  blockingLinks: { fromGroupId: string; toGroupId: string; count: number }[];
+  completedByGroupId: Record<string, number>;
+}
+
+interface ConnectionsContents {
+  kind: 'connections';
+  groups: { relation: string; itemIds: string[]; total: number }[];
+}
+
+type ItemState =
+  | 'Done'
+  | 'Dropped'
+  | 'Blocked'
+  | 'In review'
+  | 'In progress'
+  | 'Ready'
+  | 'All work done, still open';
 ```
 
 **This builds on what the template has.** Its `GraphView` already holds an id, a name,
 a layout and a function that picks the nodes. Two things are missing: which entity
 types a view is for, and the current page as an input.
 
-**The contents are plain data too.** The engine takes the graph, the current page's id
-and the spec, and returns one of these. Core defines their exact types in
+**The contents are plain data too.** `PageContext` supplies the current page and,
+when it belongs to an entity or repository, their ids. The engine takes the graph,
+`PageContext`, and the selected `GraphViewSpec`, then returns the plain-data
+`ViewContents` union above. Core defines these exact types in
 [core#105](https://github.com/anokye-labs/kbexplorer-core/issues/105), before the engine
-or template work starts.
+or template work starts; this sketch keeps incompatible engine/template shapes out
+of the design.
 
 | Contents | Holds | Drawn in |
 |---|---|---|
