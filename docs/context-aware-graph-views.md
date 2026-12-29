@@ -190,7 +190,9 @@ A project spans repositories, and three things must change for that:
   repository includes the owner and repository in its id and identity.
 - **References.** `#12` means the repository the text came from. `owner/repo#12` and
   full GitHub addresses mean the repository they name. Each becomes a link to that
-  item in the graph, or to GitHub when the item is not in the graph.
+  item in the graph when it is loaded and known to be public or visible to the reader.
+  GitHub fallback links are used only for known-public items. A reference whose
+  repository or item is access-excluded stays plain text and has no URL.
 - **Settings.** A site lists its repositories. One manifest is built from all of
   them.
 
@@ -198,11 +200,14 @@ A project spans repositories, and three things must change for that:
 see it in KBX. This design adds no access rules of its own.
 
 - **A public site** is built from what anyone can already see on GitHub. States and
-  totals come from the same data.
+  totals come from the same data. Before the manifest is written, a public build
+  removes private and access-withheld repository entries from site configuration,
+  plus all items and incident links from those repositories.
 - **Signed in with GitHub**, a reader also sees the private repositories they have
   access to. The browser loads those with the reader's own GitHub access, and their
   contents are never part of the built site. This part depends on sign-in for KBX sites,
-  which is designed separately.
+  which is designed separately. Private entries use an authenticated runtime
+  configuration, never entries embedded in the public manifest or build.
 
 ## Projects, and why not GitHub Projects yet
 
