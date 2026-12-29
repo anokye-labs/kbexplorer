@@ -156,12 +156,14 @@ Node, not 26.3.0.
 A script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
 screenshots, and removes the Sandbox. The test certificate is trusted only inside
-the Sandbox. The recorded run of the current code, on 2026-12-29, passed all 28
-main checks on the fixture and all 20 checks on the public content. The checks
+the Sandbox. On 2026-12-29 the current code passed all 28 main checks on the
+fixture, in two runs, and all 21 checks on the public content. The checks
 cover behavior only. Times are recorded beside them and never decide a pass, so
 passing does not mean that any product gate below was met. The two totals count
 only those checks. They do not show that restricted content stays out: the spike
-reproduced Engine leaks, described below. The app:
+reproduced Engine leaks, described below. The host adapter has its own 17 tests,
+outside those totals: 15 pass, and 2 are expected failures that track those leaks.
+The app:
 
 - installs and runs with no network and no Node on the machine, and loads no
   browser module;
@@ -169,7 +171,7 @@ reproduced Engine leaks, described below. The app:
   ideas;
 - replaces a crashed Engine in 3.0 to 4.2 s, without interrupting someone who is
   typing;
-- replaces a stuck Engine in 8.1 to 8.7 s. The app waits 5 s for a reply before it
+- replaces a stuck Engine in 8.0 to 8.7 s. The app waits 5 s for a reply before it
   treats the Engine as stuck, and the rest is restart and reload. That 5 s is the
   spike's own setting, not an approved limit on recovery time;
 - after a forced stop, leaves no Engine process and restores every idea, the
@@ -200,7 +202,12 @@ What the spike taught us:
 - **View rebuilds are the main performance risk.** Rebuilding a 500-item view
   first caused a stall over 100 ms on every return, up to 514 ms, on this fast
   machine. Reusing the shapes cut the longest frame while navigating to 55 ms. The
-  richer map raised it again, to 106 ms.
+  richer map raised it again, to between 104 and 159 ms over seven runs.
+- **Following a relationship does not meet its 100 ms limit.** With the new map its
+  p95 was 78 to 187 ms over seven runs, and three were over. The two runs of the
+  current code took 187 and 150 ms. The version before it took 83 ms and differs
+  only in how it handles one key, so the cause is not known. The host is a shared
+  desktop with other programs running.
 - **500 items are unlikely to fit a 36 px label each at 1080p.** This is reasoning,
   because nothing ran at 1080p. The spike draws up to 40
   items in full, as the web version does, and the rest as dots. A scrolling list
@@ -238,7 +245,7 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 |---|---|---|
 | Cold start | p95 <= 8 s over 20 cold launches. | Not tested to this standard: first launches in Sandbox took 4.6 to 6.7 s, one per run; warm relaunches took 3.6 to 5.6 s. Needs 20 cold launches on the device. |
 | First usable view | <= 10 s; first interaction must not wait on full-graph layout. | Sandbox: 4.6 to 6.7 s to a focused, usable list, which waits for the Engine load. |
-| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | Sandbox, recorded run of the current code, 101 to 206 actions each, p95: focus 36 ms, open 53 ms, close 36 ms, idea 32 ms. Following a relationship: 83 ms, but **78 to 102 ms over five runs with the new map, so not reliably within the limit.** Timed from the key reaching the app to the next XAML frame, so queued time and the display are excluded. |
+| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | **Not met.** Sandbox, two runs of the current code, 101 to 206 actions each, p95: focus 35 ms, open 55 and 61 ms, close 36 ms, idea 33 ms, but following a relationship **187 and 150 ms**. Over seven runs with the new map it was 78 to 187 ms. The first long page of real content took 212 ms to its first frame. Timed from the key reaching the app to the next XAML frame, so queued time and the display are excluded. |
 | Frame pacing | At 1080p/60 Hz with 500 visible items: p95 <= 16.7 ms and p99 <= 33.3 ms during a scripted five-minute scenario. | Not measurable in Sandbox: its remote display runs near 30 Hz (median 31 ms). |
 | Usability | At least 4/5 first-time participants complete both journeys without rescue; zero critical failures; at least five participants across two sessions. | Not run; participants and reference device unavailable. |
 | Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.1 s; autosave runs every 4 s. |
