@@ -171,7 +171,8 @@ passing does not mean that any product gate below was met. The app:
   treats the Engine as stuck, and the rest is restart and reload. That 5 s is the
   spike's own setting, not an approved limit on recovery time;
 - after a forced stop, leaves no Engine process and restores every idea, the
-  half-typed one and the place in 4.0 to 5.1 s;
+  half-typed one and the place in 4.0 to 5.1 s. The check waits for an autosave
+  first, so up to 4 s of newer typing could still be lost;
 - keeps a copy of an unreadable draft and says so on screen.
 
 The ranges above and in the gates table cover all runs so far, including earlier
@@ -186,18 +187,20 @@ were not tested.
 **How it compares with the web explorer.** The spike now has a native map with
 icons, names, topic colors and typed relationship lines, and a native reading view
 with formatted text and links. [Screenshots](https://github.com/anokye-labs/kbx-10/tree/spike/141-native-runtime/spikes/141-native-runtime#what-it-looks-like)
-are in the spike. This shows that native controls can do the work of the two main
-web screens. It does not show parity. The spike has no search screen, cards,
-filters, zoom, themes, pictures or diagrams, and it does not load issues, pull
-requests, people or Wikipedia pages. Each web screen has to be rebuilt, not reused.
+are in the spike. This shows that native controls can draw a readable map and a
+formatted page from the same content. It does not show parity, and no user has
+compared them. The spike has no search screen, cards, filters, zoom, themes,
+pictures or diagrams, and it does not load issues, pull requests, people or
+Wikipedia pages. Each web screen has to be rebuilt, not reused.
 
 What the spike taught us:
 
 - **View rebuilds are the main performance risk.** Rebuilding a 500-item view
-  first caused a stall over 100 ms on every return, up to 510 ms, on this fast
+  first caused a stall over 100 ms on every return, up to 514 ms, on this fast
   machine. Reusing the shapes cut the longest frame while navigating to 55 ms. The
   richer map raised it again, to 106 ms.
-- **500 items cannot each carry a 36 px label at 1080p.** The spike draws up to 40
+- **500 items are unlikely to fit a 36 px label each at 1080p.** This is reasoning,
+  because nothing ran at 1080p. The spike draws up to 40
   items in full, as the web version does, and the rest as dots. A scrolling list
   carries the words. Map names are 24 px and appear only where they fit, so they
   miss the 36 px gate. The exploration design in
@@ -220,7 +223,8 @@ What the spike taught us:
   a shared screen. The app must not add its own access rules.
 
 Windows Sandbox works for repeatable local tests of behavior and recovery. It
-cannot measure frame pacing, and running it in CI is untested.
+could not measure frame pacing here, because its remote display ran near 30 Hz.
+Running it in CI is untested.
 
 ## Required product gates
 
@@ -235,7 +239,7 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 | Frame pacing | At 1080p/60 Hz with 500 visible items: p95 <= 16.7 ms and p99 <= 33.3 ms during a scripted five-minute scenario. | Not measurable in Sandbox: its remote display runs near 30 Hz (median 31 ms). |
 | Usability | At least 4/5 first-time participants complete both journeys without rescue; zero critical failures; at least five participants across two sessions. | Not run; participants and reference device unavailable. |
 | Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.1 s; autosave runs every 4 s. |
-| Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | List labels are 36 px and headings 52 px, but **map names are 24 px and miss the gate.** The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
+| Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | List labels are 36 px and the page title is 52 px. **These miss the gate:** map names (24 px), buttons in the reading view (30 to 32 px) and headings inside the text (35 to 46 px). The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
 | Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded and only published Engine exports. The process host is throwaway, and no physical device was used. |
 
 ## Possible extension: hosted live sessions
