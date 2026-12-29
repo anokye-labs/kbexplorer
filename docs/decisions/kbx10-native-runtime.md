@@ -155,7 +155,11 @@ Node, not 26.3.0.
 One script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
 screenshots, and removes the Sandbox. The test certificate is trusted only inside
-the Sandbox. The last two full runs, on 2026-12-29, each passed all 25 checks:
+the Sandbox. The last two full runs, on 2026-12-29, were reported as passing
+25 harness checks each. The check definitions and raw reports are not published
+here, so whether the recorded 5 s limit was among those checks is unknown.
+The reported pass count does not establish that this limit was met or that the
+product gates below passed. The reported findings were:
 
 - installs and runs with no network and no Node on the machine, and loads no
   browser module;
