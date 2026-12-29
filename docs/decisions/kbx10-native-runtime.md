@@ -159,7 +159,9 @@ screenshots, and removes the Sandbox. The test certificate is trusted only insid
 the Sandbox. The recorded run of the current code, on 2026-12-29, passed all 28
 main checks on the fixture and all 20 checks on the public content. The checks
 cover behavior only. Times are recorded beside them and never decide a pass, so
-passing does not mean that any product gate below was met. The app:
+passing does not mean that any product gate below was met. The two totals count
+only those checks. They do not show that restricted content stays out: the spike
+reproduced Engine leaks, described below. The app:
 
 - installs and runs with no network and no Node on the machine, and loads no
   browser module;
@@ -206,7 +208,8 @@ What the spike taught us:
   The only way to stop one is to end the process, so a separate process is useful
   as well as necessary.
 - **The published Engine leaves gaps that a native app has to fill.** The spike
-  filled these itself, and a product should not:
+  filled these itself, and a product should not. This list covers only gaps the
+  spike filled; it is not every known Engine gap:
   - No function turns a manifest's raw configuration into its config type.
   - Relation names are published, but not their labels, colors or line styles.
   - Safe text is published as HTML, which native controls cannot show. The spike
