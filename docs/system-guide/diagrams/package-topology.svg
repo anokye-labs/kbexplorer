@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 900" width="1040" height="900" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
   <title id="t">KBX package and repository dependency topology</title>
-  <desc id="d">An arrow from A to B means A depends on B. Solid arrows are package.json dependencies, dotted arrows are devDependencies, dashed arrows are non-npm integrations. The template app depends on core, engine, the rich-markdown provider and view-kit, and has a devDependency on the CLI. View-kit is a workspace package in the template repository and depends on core, with React as a peer. The CLI depends on core, engine, search and the rich-markdown provider, and obtains the template as a git submodule or vendored copy. The engine depends on core and rich-markdown. Search and rich-markdown depend only on core among KBX packages. Core depends on no KBX package. The hub repository builds a showcase by checking out the template at tag v0.4.1.</desc>
+  <desc id="d">An arrow from A to B means A depends on B. Solid arrows are package.json dependencies, dotted arrows are devDependencies, dashed arrows are non-npm integrations. The template app depends on core, engine, the rich-markdown provider and view-kit, and has a devDependency on the CLI. View-kit is a workspace package in the template repository and depends on core, with React as a peer. The CLI depends on core, engine, search and the rich-markdown provider, and obtains the template as a git submodule or vendored copy. The engine depends on core and rich-markdown. Search and rich-markdown depend only on core among KBX packages. Core depends on no KBX package. The hub repository builds a showcase by checking out the template at tag v0.4.2.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
   </defs>
@@ -32,7 +32,7 @@
     <text x="670" y="96">submodule .kbx</text>
     <text x="670" y="112">or --vendor copy</text>
     <text x="670" y="150">devDependency</text>
-    <text x="360" y="54">CI checkout of template tag v0.4.1</text>
+    <text x="360" y="54">CI checkout of template tag v0.4.2</text>
   </g>
 
   <g stroke-width="2">

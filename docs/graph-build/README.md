@@ -11,8 +11,8 @@ These pages are the narrative companion to
 Where architecture states the contract, these pages walk it end to end, each
 fronted by an animated diagram of the stage it describes.
 
-> These pages are grounded at template `v0.4.1`, the version the showcase
-> builds. Since then the engine code has moved to
+> These pages are grounded at template `v0.4.1`, a historical snapshot; the
+> showcase now builds `v0.4.2`. Since then the engine code has moved to
 > [`kbexplorer-engine`](https://github.com/anokye-labs/kbexplorer-engine); see
 > the [system guide](../system-guide.md) for the current layout.
 

@@ -39,7 +39,7 @@ Two relationships are **not** npm dependencies:
   (`.kbx`) or a vendored copy. `kbx dev` and `kbx build` run Vite in that
   checkout.
 - The hub's showcase workflows check out the template at a pinned tag
-  (`v0.4.1` at the time of writing) and build it against this repository.
+  (`v0.4.2` at the time of writing) and build it against this repository.
 
 ## Dependency direction rules
 

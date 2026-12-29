@@ -48,12 +48,11 @@ not intent.
 | Lexical search | No `kbx` command builds a lexical index; `kbx search` needs an OpenAI key. |
 | Canvas semantic search | The CLI injects `searchServiceUrl`, but the Template's search hook reads only `VITE_SEARCH_SERVICE_URL`; see [canvas boundary](06-search.md#canvas-boundary). |
 | Registry | No cycle detection; unknown dependency ids are ignored. |
-| Showcase pin | The hub builds template `v0.4.1`, older than the `0.4.2` documented here. |
 
 ## Verified revisions
 
-All source statements in this guide were checked against these commits of each
-repository's default branch.
+The main guide was checked against these source snapshots, not necessarily
+the current default-branch tips.
 
 | Repository | Version | Commit |
 |---|---|---|
@@ -65,7 +64,13 @@ repository's default branch.
 | kbexplorer-provider-rich-markdown | 0.1.3 | [`e0dc773`](https://github.com/anokye-labs/kbexplorer-provider-rich-markdown/commit/e0dc773d09e66699bc47ffa223cba409df100240) |
 
 The commit links are a snapshot. Check each repository's current default branch
-before relying on a detail.
+before relying on a detail. At the latest check, Template main had advanced to
+[`2f472d0`](https://github.com/anokye-labs/kbexplorer-template/commit/2f472d09aa072ec41262b5873b52539ef5aa558a)
+(0.4.3, including the separate [canvas foundation](08-template-and-rendering.md#newer-canvas-foundation));
+Search main had advanced to
+[`413b244`](https://github.com/anokye-labs/kbexplorer-search/commit/413b2444330497e94a33eddc2f95729180adf1a5)
+with a development type dependency update. The showcase itself is pinned to
+Template `v0.4.2`.
 
 ## Related hub documents
 

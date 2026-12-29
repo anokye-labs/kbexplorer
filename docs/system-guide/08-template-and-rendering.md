@@ -111,6 +111,18 @@ for `reports-to` structures.
 ## Deployment
 
 A local-mode build reads a manifest, so it needs a build step; only remote mode
-reads GitHub at runtime. This hub's showcase builds the template at `v0.4.1` in
+reads GitHub at runtime. This hub's showcase builds the template at `v0.4.2` in
 local mode with base path `/kbexplorer/`; see
 [graph build](../graph-build/README.md).
+
+## Newer canvas foundation
+
+The rendering and workspace details above are pinned to Template revision
+`1cc6fa4` (0.4.2). Later Template main
+[`2f472d0`](https://github.com/anokye-labs/kbexplorer-template/tree/2f472d09aa072ec41262b5873b52539ef5aa558a)
+also includes a separate
+[KBX Canvas Foundation](https://github.com/anokye-labs/kbexplorer-template/tree/2f472d09aa072ec41262b5873b52539ef5aa558a/.github/extensions/kbx-canvas-foundation):
+a generic host-SDK canvas extension, not the CLI canvas or a graph-specific
+viewer. It persists per-session artifacts keyed by `artifactId`, uses transient
+panel instance IDs for routing, and provides a capability-protected loopback
+bridge and SSE state updates. Its DAG variant is described as future work.
