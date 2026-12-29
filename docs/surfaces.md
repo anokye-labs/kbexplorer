@@ -11,6 +11,11 @@ and
 built for different consumers, shipped by different mechanisms, and updated on
 different schedules. **One changing does not imply the other changed.**
 
+> **KBX-10 is outside this pair.** It is a separate native application, not a
+> third web Representation or a webview around either surface. Its proposed
+> runtime, packaging, and published Engine boundary are recorded in the
+> [KBX-10 decision proposal](decisions/kbx10-native-runtime.md).
+
 | | The SPA showcase | The embeddable Copilot canvas |
 |---|---|---|
 | **Consumer** | A human, full-viewport, browsing | An agent (Copilot), narrow side-panel, conversation-anchored |

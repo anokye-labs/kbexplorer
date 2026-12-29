@@ -49,7 +49,9 @@ This repo holds **no application code**. The code lives in:
   [connect-not-merge for cross-source data](docs/decisions/conflation-correction.md)
   (decided, shipped) and an
   [open question on rich-Markdown-by-default](docs/decisions/markdown-rendering-default.md)
-  (explicitly **not** decided).
+  (explicitly **not** decided), plus the proposed
+  [KBX-10 native runtime and Engine boundary](docs/decisions/kbx10-native-runtime.md)
+  (hardware-gated; the native product code belongs outside this documentation repo).
 - [`docs/canvas-dev-loop.md`](docs/canvas-dev-loop.md) — a verified, run-it-yourself
   guide for iterating on the embeddable canvas locally.
 - [`docs/adoption-paved-path.md`](docs/adoption-paved-path.md) — a holistic
