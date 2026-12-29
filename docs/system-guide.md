@@ -10,11 +10,11 @@ Source statements are grounded in the commits listed in
 Where the code and the intended design differ, the guide describes the code and
 lists the difference under
 [known gaps](system-guide/09-extensibility-and-operations.md#known-gaps).
-The Engine and CLI chapters also incorporate their repository-local internals
-guides (Engine documentation commit `12e085f39f505d662afa407c84be140022efda68`;
-CLI documentation commit `a7bd3e870c643fd342d2e92817795ecfc553d48e`).
-Those documentation commits were not published when reviewed; citations in
-this guide link to the corresponding published source revisions instead.
+The Engine and CLI chapters incorporate their repository-local internals guides:
+[Engine system internals](https://github.com/anokye-labs/kbexplorer-engine/blob/main/docs/system-internals.md)
+and [CLI system internals](https://github.com/anokye-labs/kbexplorer-cli/blob/main/docs/system-internals.md).
+The implementation citations below remain pinned to the source revisions
+reviewed for this guide.
 
 ![KBX package dependency topology](system-guide/diagrams/package-topology.svg)
 

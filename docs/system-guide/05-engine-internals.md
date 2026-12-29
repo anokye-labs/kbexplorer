@@ -35,6 +35,8 @@ and SQLite persistence have additional host requirements.
 
 Browse at
 [the verified revision](https://github.com/anokye-labs/kbexplorer-engine/tree/e4f7fffe71d75d01fe1e9fcdffc714b1defc8534/src).
+For the repository's own guide, see
+[Engine system internals](https://github.com/anokye-labs/kbexplorer-engine/blob/main/docs/system-internals.md).
 
 ## Node-type registry
 

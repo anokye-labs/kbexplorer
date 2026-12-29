@@ -11,6 +11,8 @@ The npm package exposes a `kbx` binary, not a library `exports` map. Its
 source-level helpers are integration seams, not a promised package import API.
 Sources in this chapter are pinned to CLI revision
 [`31d85f5`](https://github.com/anokye-labs/kbexplorer-cli/tree/31d85f5c53b513d74c2f4ab236f6e1d920105617).
+For the repository's own guide, see
+[CLI system internals](https://github.com/anokye-labs/kbexplorer-cli/blob/main/docs/system-internals.md).
 
 ![CLI surfaces](diagrams/cli-surfaces.svg)
 
