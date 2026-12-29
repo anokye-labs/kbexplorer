@@ -69,13 +69,17 @@ interface GraphViewSpec {
   layout: string;          // open set: 'layered', 'tree', 'roster', 'matrix', 'force'
   scope: { kind: 'around' | 'members' | 'all'; hops?: number };
   roles: {                 // what the links mean in this view
-    hierarchy?: LinkMatch[];  // contains, reports-to
-    flow?: LinkMatch[];       // blocks
+    hierarchy?: HierarchyMatch[];  // contains, reports-to
+    flow?: FlowMatch[];            // blocks
   };
 }
-interface LinkMatch {
+interface HierarchyMatch {
   relation: string;
-  parentIs: 'source' | 'target';  // hierarchy: which end is the parent
+  parentIs: 'source' | 'target';   // which end of the link is the parent
+}
+interface FlowMatch {
+  relation: string;
+  firstIs: 'source' | 'target';    // which end comes first, such as the blocker
 }
 ```
 
@@ -83,6 +87,10 @@ interface LinkMatch {
 `reports-to` makes one for people, so one tree layout serves both. Direction has
 to be stated because the graph currently holds two opposite `contains` links
 between an issue and its repository.
+
+For flow, the end that comes first is drawn on the left of a neighbourhood and is
+the row in the coupling grid. A `blocks` link runs from the blocker to the blocked
+item, so its `firstIs` is `source`.
 
 ## Where the work goes
 
@@ -108,7 +116,8 @@ status. GitHub's ordinary issue list already includes all but the blocking links
 Those take [one more request](https://docs.github.com/en/rest/issues/issue-dependencies)
 for each issue that reports some.
 
-State is worked out in this order. The first match wins, and the page says why.
+An item's own state is worked out in this order. The first match wins, and the
+page says why.
 
 | State | When |
 |---|---|
@@ -119,7 +128,20 @@ State is worked out in this order. The first match wins, and the page says why.
 | In progress | It has a draft pull request, or its status is "In progress" |
 | Ready | Anything else that is open |
 
-A parent takes its state from its children.
+An open parent also looks at the items below it. Only a parent that is Ready or In
+progress by its own facts changes, so a closed, blocked or in-review parent keeps
+that state. Dropped items are ignored, and a parent with nothing else below it
+keeps its own state. The first match wins:
+
+| Parent state | When |
+|---|---|
+| All work done, still open | Every item below it is Done |
+| In progress | Its own facts say so, or any item below it is not Ready |
+| Ready | Every item below it is Ready |
+
+So a parent with some Ready and some Blocked children is In progress, and its page
+says how many are blocked. Progress totals count only the items with nothing below
+them, as Done out of all that are not Dropped. Each is counted once.
 
 ## Several repositories
 
