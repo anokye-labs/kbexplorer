@@ -35,14 +35,14 @@ The
 [`showcase.yml`](https://github.com/anokye-labs/kbexplorer/blob/main/.github/workflows/showcase.yml)
 workflow:
 
-1. Checks out the template at a **pinned release tag** (currently `v0.4.0`,
-   set via the `TEMPLATE_REF` env var in the workflow).
-2. Checks out this (host) repo as the content source.
-3. Runs `node scripts/generate-manifest.js` with `VITE_KB_LOCAL=true` and
-   `VITE_KB_HOST_ROOT` pointing at the host checkout — baking config,
-   authored content, file tree, README, and (best-effort) issues/PRs into
+1. Checks out this (host) repo as the content source.
+2. Checks out the template under the host's `.kbx/` at a **pinned release tag**
+   (currently `v0.4.2`, set via `TEMPLATE_REF` in the workflow).
+3. Runs `kbx manifest --augment anokye-labs/kbexplorer` from the host checkout,
+   baking local content and GitHub data into the template's
    `src/generated/repo-manifest.json`.
-4. Runs `npx vite build` with `VITE_BASE_PATH=/kbexplorer/`.
+4. Runs `npx vite build` with `VITE_BASE_PATH=/kbexplorer/` and
+   `VITE_KB_SKIP_REGEN=1` to preserve the host manifest.
 5. Copies `index.html` to `404.html` for SPA routing.
 6. Uploads and deploys via `actions/upload-pages-artifact` +
    `actions/deploy-pages`.

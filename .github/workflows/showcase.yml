@@ -26,10 +26,12 @@ on:
 # template release ships (the template advises host repos to pin to a tag, not main).
 env:
   TEMPLATE_REPO: anokye-labs/kbexplorer-template
-  TEMPLATE_REF: v0.4.1
+  TEMPLATE_REF: v0.4.2
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
   pages: write
   id-token: write
 
@@ -43,56 +45,54 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out template (pinned)
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ env.TEMPLATE_REPO }}
-          ref: ${{ env.TEMPLATE_REF }}
-          path: template
-
       # This (showcase) repo is the content HOST: its `content/` is rendered as the
-      # knowledge base. The template reads it via VITE_KB_HOST_ROOT (set below).
+      # knowledge base. The CLI finds the template in the host's .kbx directory.
       - name: Check out showcase host content
         uses: actions/checkout@v7
         with:
           path: host
 
+      - name: Check out template (pinned)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.TEMPLATE_REPO }}
+          ref: ${{ env.TEMPLATE_REF }}
+          path: host/.kbx
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.12.0
           cache: npm
-          cache-dependency-path: template/package-lock.json
+          cache-dependency-path: host/.kbx/package-lock.json
 
       - name: Install dependencies
-        working-directory: template
+        working-directory: host/.kbx
         run: npm ci
 
-      # Local mode: bake config + authored content + file tree + README + (best-effort)
-      # issues/PRs into src/generated/repo-manifest.json so the bundle is self-contained.
+      # Bake host content and GitHub data into the template's manifest.
       - name: Generate manifest
-        working-directory: template
-        run: node scripts/generate-manifest.js
+        working-directory: host
+        run: ./.kbx/node_modules/.bin/kbx manifest --augment anokye-labs/kbexplorer
         env:
           VITE_KB_LOCAL: 'true'
-          VITE_KB_HOST_ROOT: ${{ github.workspace }}/host
           GH_TOKEN: ${{ github.token }}
 
       - name: Build
-        working-directory: template
+        working-directory: host/.kbx
         run: npx vite build
         env:
           VITE_KB_LOCAL: 'true'
-          VITE_KB_HOST_ROOT: ${{ github.workspace }}/host
+          VITE_KB_SKIP_REGEN: '1'
           VITE_BASE_PATH: /kbexplorer/
           GH_TOKEN: ${{ github.token }}
 
       - name: Copy index.html to 404.html for SPA routing
-        working-directory: template
+        working-directory: host/.kbx
         run: cp dist/index.html dist/404.html
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: template/dist
+          path: host/.kbx/dist
 
   deploy:
     needs: build
