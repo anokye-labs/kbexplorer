@@ -117,7 +117,7 @@ flowchart LR
 
 | Candidate | Assessment against this brief |
 |---|---|
-| **WinUI 3 / .NET** | Selected for the Windows-only first target: Microsoft recommends it for new Windows desktop apps; XAML documents directional/gamepad/remote focus behavior, and Windows UIA provides the accessibility and automation surface. The local spike confirmed that WinUI UIA and XAML diagnostics can inspect a running app. |
+| **WinUI 3 / .NET** | Selected for the Windows-only first target: Microsoft recommends it for new Windows desktop apps; XAML documents directional/gamepad/remote focus behavior, and Windows UIA provides the accessibility and automation surface. The integrated spike confirmed that UI Automation can read the running app; an earlier smoke test also inspected its XAML tree. |
 | **Avalonia UI** | Strong cross-platform .NET alternative with Windows accessibility support, but cross-platform delivery is not an approved requirement and its custom-rendered controls and controller-input support add validation work. Revisit if a second OS becomes a launch requirement. |
 | **Qt Quick** | Strong custom-rendered, cross-platform option; QML's JavaScript is not Node.js, so it does not remove the Engine process boundary. Toolkit/module licensing and another runtime/toolchain are additional decisions without an offsetting need in the approved Windows-first baseline. |
 | **Flutter desktop** | Cross-platform and custom-rendered, but introduces Dart and requires separate proof of Windows automation/accessibility behavior. No cross-platform requirement currently offsets that integration cost. |
@@ -147,7 +147,8 @@ separately. A throwaway integrated spike now replaces it: one signed x64 MSIX
 (147 MB) holding a WinUI 3 app on Windows App SDK 2.7.2, Node 26.3.0, a small
 JSON-RPC host around the published Engine v0.2.2, and a generated fixture of
 exactly 10,000 nodes and 50,000 relationships. This repository holds no
-application code, so the spike is kept out of it. Its host adapter is a test
+application code, so the spike (measured at local commit `f8f3c9a`) is not
+published yet; where it should live is open. Its host adapter is a test
 harness, not a proposed public contract, and a release needs the current patched
 Node, not 26.3.0.
 
@@ -161,7 +162,7 @@ the Sandbox. The last two full runs, on 2026-12-29, each passed all 25 checks:
 - keyboard only: move, open, follow a relationship, go back to the same place, add
   ideas;
 - replaces a crashed Engine in 3.3 s and a stuck one in 8.4 to 8.7 s, including a
-  5 s limit, without moving someone who is typing;
+  5 s limit; a crash does not interrupt someone who is typing;
 - after a forced stop, leaves no Engine process and restores every idea, the
   half-typed one and the place in 4.4 to 4.7 s;
 - keeps a copy of an unreadable draft and says so on screen.
@@ -175,13 +176,13 @@ were not tested.
 What the spike taught us:
 
 - **View rebuilds are the main performance risk.** Rebuilding a 500-item view
-  first froze the app for 330 to 510 ms on this fast machine. Reusing the shapes
-  cut the longest frame while navigating to 55 ms. Following a relationship is
+  first caused a stall over 100 ms on every return, up to 510 ms, on this fast
+  machine. Reusing the shapes cut the longest frame while navigating to 55 ms. Following a relationship is
   still borderline against 100 ms.
 - **500 items cannot each carry a 36 px label at 1080p.** The spike shows 500
   marks on a map and the words in a scrolling list. The exploration design in
   [#146](https://github.com/anokye-labs/kbexplorer/issues/146) needs to settle this.
-- **The Engine takes 2.8 to 4.8 s to load this fixture** and cannot cancel a load.
+- **The Engine takes 2.8 to 4.8 s to load this fixture** (four runs) and cannot cancel a load.
   The only way to stop one is to end the process, so a separate process is useful
   as well as necessary.
 - **The published Engine exports no function that turns a manifest's raw
@@ -233,9 +234,9 @@ flowchart LR
 
 | Candidate | Finding |
 |---|---|
-| **ASP.NET Core SignalR** | Best fit if people add and vote on separate ideas. It has a [supported .NET client](https://learn.microsoft.com/en-us/aspnet/core/signalr/dotnet-client), but only moves messages: ordering, catching up after a disconnect, storage and permissions would be ours to build. |
+| **ASP.NET Core SignalR** | Best fit if people add and vote on separate ideas. It has a [supported .NET client](https://learn.microsoft.com/en-us/aspnet/core/signalr/dotnet-client), but mainly moves messages. It can replay a limited buffer after a brief drop; the order of changes, catching up after a longer one, storage and permissions would be ours to build. |
 | **Yjs with YDotNet** | Better fit if people edit the same content or edit offline and merge. [YDotNet](https://github.com/y-crdt/ydotnet) calls itself early, and we found no ready-made .NET network client. |
-| **Fluid Framework** | Describes the experience well but not the technology for this app. Its [FAQ](https://fluidframework.com/docs/faq) says every client must run the same JavaScript, and [Azure Fluid Relay retires on 2027-06-02](https://learn.microsoft.com/en-us/azure/azure-fluid-relay/overview/overview). |
+| **Fluid Framework** | Describes the experience well but is a poor fit. Its [FAQ](https://fluidframework.com/docs/faq) says every client must run the same code, so this app would have to host it in a JavaScript runtime such as Node and bridge it to the UI. [Azure Fluid Relay retires on 2027-06-02](https://learn.microsoft.com/en-us/azure/azure-fluid-relay/overview/overview), so we would also run the service ourselves. |
 
 This is desk research; nothing here was built. Two answers decide it: is a live
 session in the first version, and do people add separate ideas or edit the same
