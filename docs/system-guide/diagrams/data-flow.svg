@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1080" width="1000" height="1080" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">Data and type flow from systems of record to consumers</title>
+  <desc id="d">A RepoSource (GitHubApiSource, FileSystemSource or ManifestSource) returns RepoData. The engine registers built-in providers and any configured external providers, resolves them in dependency order, keeps only their nodes, applies transforms to nodes, extracts clusters, then buildGraph applies the access gate, derives edges from node connections and parents, rescues orphans and computes related ids, producing a KBGraph. Consumers are the template representations, search indexing, and CLI queries. buildManifest can serialize RepoData into repo-manifest.json which ManifestSource reads back.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
+  </defs>
+  <rect width="1000" height="1080" fill="#ffffff"/>
+  <text x="500" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#111827">From system of record to KBGraph</text>
+
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M190 110 L330 160"/>
+    <path d="M500 110 L500 160"/>
+    <path d="M810 110 L670 160"/>
+    <path d="M500 230 L500 270"/>
+    <path d="M500 340 L500 380"/>
+    <path d="M500 460 L500 500"/>
+    <path d="M500 560 L500 600"/>
+    <path d="M500 660 L500 700"/>
+    <path d="M500 830 L500 870"/>
+    <path d="M420 940 L190 980"/>
+    <path d="M500 940 L500 980"/>
+    <path d="M580 940 L810 980"/>
+  </g>
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#a)">
+    <path d="M680 195 L920 195 L920 110"/>
+    <path d="M780 310 L660 310"/>
+    <path d="M500 460 L780 460 L780 480"/>
+  </g>
+
+  <g stroke-width="2">
+    <rect x="60" y="50" width="260" height="60" rx="8" fill="#f1f5f9" stroke="#334155"/>
+    <rect x="370" y="50" width="260" height="60" rx="8" fill="#f1f5f9" stroke="#334155"/>
+    <rect x="680" y="50" width="280" height="60" rx="8" fill="#f1f5f9" stroke="#334155"/>
+    <rect x="320" y="160" width="360" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="320" y="270" width="340" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="780" y="270" width="190" height="70" rx="8" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="320" y="380" width="360" height="80" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="720" y="480" width="250" height="60" rx="8" fill="#ffffff" stroke="#b91c1c" stroke-dasharray="4 3"/>
+    <rect x="320" y="500" width="360" height="60" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="320" y="600" width="360" height="60" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="260" y="700" width="480" height="130" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="320" y="870" width="360" height="70" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="50" y="980" width="280" height="50" rx="8" fill="#ccfbf1" stroke="#0f766e"/>
+    <rect x="360" y="980" width="280" height="50" rx="8" fill="#dcfce7" stroke="#166534"/>
+    <rect x="670" y="980" width="280" height="50" rx="8" fill="#fce7f3" stroke="#9d174d"/>
+  </g>
+
+  <g text-anchor="middle" fill="#111827" font-size="12">
+    <g font-weight="700" font-size="14">
+      <text x="190" y="74">GitHub REST API</text>
+      <text x="500" y="74">Local checkout</text>
+      <text x="820" y="74">repo-manifest.json</text>
+      <text x="500" y="186">RepoSource.getRepoData()</text>
+      <text x="490" y="296">registerProviders + external</text>
+      <text x="875" y="296">config.providers</text>
+      <text x="500" y="404">Resolve providers in dependency order</text>
+      <text x="845" y="505">result.edges discarded</text>
+      <text x="500" y="526">applyTransforms(nodes)</text>
+      <text x="500" y="626">extractClusters(nodes, config)</text>
+      <text x="500" y="722">buildGraph(nodes, clusters)</text>
+      <text x="500" y="896">KBGraph</text>
+    </g>
+    <text x="190" y="94">GitHubApiSource (default)</text>
+    <text x="500" y="94">FileSystemSource (Node only)</text>
+    <text x="820" y="94">ManifestSource</text>
+    <text x="500" y="208">RepoData: tree, authoredContent, issues, PRs, commits,</text>
+    <text x="500" y="222">releases, structuralFiles, contentModel, readme, …</text>
+    <text x="490" y="318">ProviderRegistry</text>
+    <text x="875" y="316">module / wikipedia /</text>
+    <text x="875" y="332">orgchart</text>
+    <text x="500" y="426">each provider sees nodes so far; only result.nodes</text>
+    <text x="500" y="442">are appended</text>
+    <text x="845" y="525">(edges come only from nodes)</text>
+    <text x="500" y="546">readme · issue→directory links · issue splitting</text>
+    <text x="500" y="646">config clusters + clusters seen on nodes</text>
+    <text x="500" y="746">1. drop access-withheld nodes   2. index by id (last wins)</text>
+    <text x="500" y="766">3. edges from node.connections and parent (contains)</text>
+    <text x="500" y="786">4. de-duplicate on (from, to, type, relation)</text>
+    <text x="500" y="806">5. rescue orphans   6. related[id] = top 12 neighbours</text>
+    <text x="500" y="920">nodes · edges · clusters · related</text>
+    <text x="190" y="1010">Template representations</text>
+    <text x="500" y="1010">Search unit extraction</text>
+    <text x="810" y="1010">CLI queries and affordances</text>
+    <text x="928" y="186" text-anchor="start" font-size="11">build-</text>
+    <text x="928" y="200" text-anchor="start" font-size="11">Manifest</text>
+  </g>
+
+  <g transform="translate(50 1042)">
+    <path d="M0 16 L50 16" stroke="#1f2937" stroke-width="1.8" marker-end="url(#a)"/>
+    <text x="58" y="20" font-size="12" fill="#111827">main pipeline</text>
+    <path d="M180 16 L230 16" stroke="#1f2937" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a)"/>
+    <text x="238" y="20" font-size="12" fill="#111827">optional path / side output</text>
+    <rect x="440" y="8" width="24" height="16" fill="#ffffff" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="472" y="20" font-size="12" fill="#111827">data that is dropped</text>
+  </g>
+</svg>

@@ -7,6 +7,8 @@ This repo holds **no application code**. The code lives in:
 - [`kbexplorer-core`](https://github.com/anokye-labs/kbexplorer-core) — shared
   contracts (types, `kg://` identity, relation taxonomy, JSON-LD helpers, and the
   Source / Provider / Representation interfaces).
+- [`kbexplorer-engine`](https://github.com/anokye-labs/kbexplorer-engine) — source
+  adapters, built-in providers, orchestration and graph construction.
 - [`kbexplorer-cli`](https://github.com/anokye-labs/kbexplorer-cli) — the CLI that
   derives content, drives the explorer, and serves the embeddable Copilot canvas.
 - [`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template) — the
@@ -28,10 +30,10 @@ This repo holds **no application code**. The code lives in:
     three interchangeable delivery adapters (extension-tool, MCP, canvas),
   - the provider and representation **extension points** (bring your own local or
     third-party providers and render targets).
-- [`docs/system-guide.md`](docs/system-guide.md) — the comprehensive KBX System
-  Architecture and Internals guide: the verified repo topology, contract
-  boundaries, package responsibilities, and end-to-end data flow across the
-  multi-repository system.
+- [`docs/system-guide.md`](docs/system-guide.md) — the **KBX System Architecture
+  and Internals** guide: nine chapters with SVG diagrams covering packages and
+  dependencies, contracts, providers, the graph pipeline, the engine, search, the
+  CLI, rendering and known gaps.
 - [`docs/graph-build/`](docs/graph-build/) — a visual, step-by-step walkthrough of
   **how the knowledge graph is built**: the baked-vs-live source swap and the
   Sources → Providers → Engine → Representation pipeline, each stage fronted by an
@@ -81,8 +83,8 @@ GitHub Pages from this repo.
 
 The deployed showcase is static (self-contained local mode, no backend), so it
 doesn't run a search service by default. To try semantic search over this
-repo's own content: `kbx search-index` to build `.search/` artifacts, then
-`kbx search-serve` (or `npx @anokye-labs/kbexplorer-search serve`) and point a
+repo's own content (needs `OPENAI_API_KEY`): `kbx search-index` to build
+`.search/` artifacts, then `npx @anokye-labs/kbexplorer-search serve` and point a
 local template dev build's `VITE_SEARCH_SERVICE_URL` at it — see
 [Search in `docs/architecture.md`](docs/architecture.md#search--a-first-class-representation-over-the-graph).
 

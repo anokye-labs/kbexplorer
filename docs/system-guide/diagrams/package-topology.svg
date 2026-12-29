@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 820" width="1040" height="820" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">KBX package and repository dependency topology</title>
+  <desc id="d">An arrow from A to B means A depends on B. Solid arrows are npm package dependencies. Dashed arrows are non-npm integrations. The template depends on engine, core and the rich-markdown provider. The CLI depends on core, engine, search and the rich-markdown provider, and obtains the template as a git submodule or vendored copy. The engine depends on core and rich-markdown. Search and rich-markdown depend only on core among KBX packages. Core depends on no KBX package. The hub repository builds a showcase by checking out the template at tag v0.4.1.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
+  </defs>
+  <rect width="1040" height="820" fill="#ffffff"/>
+  <text x="520" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#111827">KBX packages: who depends on whom</text>
+
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M470 170 L330 280"/>
+    <path d="M580 170 L660 280"/>
+    <path d="M510 170 L510 620"/>
+    <path d="M540 170 L540 455 L620 455"/>
+    <path d="M820 170 L760 280"/>
+    <path d="M930 170 L930 480 L840 480"/>
+    <path d="M975 170 L975 660 L680 660"/>
+    <path d="M710 360 L710 440"/>
+    <path d="M620 330 L570 330 L570 620"/>
+    <path d="M680 520 L640 620"/>
+    <path d="M320 360 L420 620"/>
+  </g>
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#a)">
+    <path d="M630 125 L790 125"/>
+    <path d="M140 100 L140 62 L900 62 L900 90"/>
+  </g>
+  <g font-size="12" fill="#374151">
+    <text x="640" y="116">submodule .kbx</text>
+    <text x="640" y="146">or --vendor copy</text>
+    <text x="300" y="56">CI checkout of template tag v0.4.1</text>
+  </g>
+
+  <g stroke-width="2">
+    <rect x="40" y="100" width="200" height="70" rx="10" fill="#f1f5f9" stroke="#334155" stroke-dasharray="4 3"/>
+    <rect x="410" y="90" width="220" height="80" rx="10" fill="#fce7f3" stroke="#9d174d"/>
+    <rect x="790" y="90" width="200" height="80" rx="10" fill="#ccfbf1" stroke="#0f766e"/>
+    <rect x="200" y="280" width="220" height="80" rx="10" fill="#dcfce7" stroke="#166534"/>
+    <rect x="620" y="280" width="200" height="80" rx="10" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="620" y="440" width="220" height="80" rx="10" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="360" y="620" width="320" height="90" rx="10" fill="#ede9fe" stroke="#5b21b6"/>
+  </g>
+  <g text-anchor="middle" fill="#111827">
+    <g font-weight="700" font-size="15">
+      <text x="140" y="128">kbexplorer (hub)</text>
+      <text x="520" y="118">@anokye-labs/kbx</text>
+      <text x="890" y="118">kbexplorer-template</text>
+      <text x="310" y="308">kbexplorer-search</text>
+      <text x="720" y="308">kbexplorer-engine</text>
+      <text x="730" y="468">provider-rich-markdown</text>
+      <text x="520" y="650">kbexplorer-core</text>
+    </g>
+    <g font-size="12">
+      <text x="140" y="150">docs + showcase, no code</text>
+      <text x="520" y="138">CLI 0.2.1 — commands,</text>
+      <text x="520" y="156">canvas server, MCP</text>
+      <text x="890" y="138">0.4.2 — React SPA and</text>
+      <text x="890" y="156">canvas entry, viewers</text>
+      <text x="310" y="328">0.1.1 — BM25 + vector</text>
+      <text x="310" y="346">indexes, optional HTTP</text>
+      <text x="720" y="328">0.1.1 — providers,</text>
+      <text x="720" y="346">graph build, sources</text>
+      <text x="730" y="488">0.1.3 — loadable provider</text>
+      <text x="730" y="506">for rich documents</text>
+      <text x="520" y="670">0.6.0 — contracts and pure helpers</text>
+      <text x="520" y="690">no runtime dependencies, no KBX imports</text>
+    </g>
+  </g>
+
+  <g transform="translate(40 740)">
+    <rect width="960" height="60" rx="8" fill="#f9fafb" stroke="#9ca3af"/>
+    <text x="14" y="22" font-size="13" font-weight="700" fill="#111827">Legend</text>
+    <path d="M90 18 L150 18" stroke="#1f2937" stroke-width="1.8" marker-end="url(#a)"/>
+    <text x="158" y="22" font-size="12" fill="#111827">A → B: A lists B in package.json (npm)</text>
+    <path d="M420 18 L480 18" stroke="#1f2937" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a)"/>
+    <text x="488" y="22" font-size="12" fill="#111827">non-npm integration (git / CI checkout)</text>
+    <text x="14" y="46" font-size="12" fill="#374151">Versions are package.json versions at the revisions listed in the guide. External npm dependencies are omitted.</text>
+  </g>
+</svg>

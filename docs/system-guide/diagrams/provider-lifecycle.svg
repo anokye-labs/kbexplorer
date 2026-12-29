@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 900" width="1000" height="900" role="img" aria-labelledby="t d" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">Lifecycle of a provider in the engine</title>
+  <desc id="d">Built-in providers are constructed from RepoData. For each config.providers entry with a module, the specifier is classified; URL and absolute specifiers are skipped. Relative and bare specifiers are dynamically imported, which runs module code. The default export must be a factory, and compatibility with provider API 1.1.0 and the graph:nodes and graph:edges capabilities is checked; failures are warned and skipped. The factory result is adapted and registered by id. The registry orders providers depth first by dependencies, then each resolve call appends nodes; returned edges are discarded.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
+  </defs>
+  <rect width="1000" height="900" fill="#ffffff"/>
+  <text x="500" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#111827">Provider lifecycle (kbexplorer-engine 0.1.1)</text>
+
+  <g stroke="#1f2937" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M380 110 L380 140"/>
+    <path d="M380 210 L380 240"/>
+    <path d="M380 310 L380 340"/>
+    <path d="M380 410 L380 440"/>
+    <path d="M380 520 L380 550"/>
+    <path d="M380 610 L380 640"/>
+    <path d="M380 710 L380 740"/>
+    <path d="M830 110 L830 580 L560 580"/>
+  </g>
+  <g stroke="#b91c1c" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#a)">
+    <path d="M540 175 L630 175"/>
+    <path d="M540 375 L630 375"/>
+    <path d="M540 480 L630 480"/>
+  </g>
+
+  <g stroke-width="2">
+    <rect x="220" y="50" width="320" height="60" rx="8" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="220" y="140" width="320" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="220" y="240" width="320" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="220" y="340" width="320" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="220" y="440" width="320" height="80" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+    <rect x="200" y="550" width="360" height="60" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="200" y="640" width="360" height="70" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="200" y="740" width="360" height="80" rx="8" fill="#ede9fe" stroke="#5b21b6"/>
+    <rect x="690" y="50" width="280" height="60" rx="8" fill="#fef3c7" stroke="#92400e"/>
+    <rect x="630" y="145" width="180" height="60" rx="8" fill="#fff1f2" stroke="#b91c1c"/>
+    <rect x="630" y="345" width="180" height="60" rx="8" fill="#fff1f2" stroke="#b91c1c"/>
+    <rect x="630" y="450" width="180" height="60" rx="8" fill="#fff1f2" stroke="#b91c1c"/>
+  </g>
+
+  <g text-anchor="middle" fill="#111827" font-size="12">
+    <g font-weight="700" font-size="14">
+      <text x="380" y="75">config.providers[] entry</text>
+      <text x="380" y="165">1. Classify module specifier</text>
+      <text x="380" y="265">2. await import(specifier)</text>
+      <text x="380" y="365">3. default export is a function?</text>
+      <text x="380" y="465">4. checkProviderCompatibility</text>
+      <text x="380" y="575">5. factory(config) → register(provider)</text>
+      <text x="380" y="665">6. getExecutionOrder()</text>
+      <text x="380" y="766">7. resolve(config, nodesSoFar)</text>
+      <text x="830" y="75">Built-in providers</text>
+    </g>
+    <text x="380" y="95">{ type, name, cluster, options, module }</text>
+    <text x="380" y="185">./ or ../ (against importBaseUrl) or bare npm name</text>
+    <text x="380" y="285">module top-level code runs here</text>
+    <text x="380" y="301">(before any compatibility check)</text>
+    <text x="380" y="387">(use defineProvider())</text>
+    <text x="380" y="487">API 1.1.0: same major, minor ≤ host;</text>
+    <text x="380" y="503">capabilities ⊆ {graph:nodes, graph:edges}</text>
+    <text x="380" y="595">Map by id: same id replaces the earlier provider</text>
+    <text x="380" y="687">depth-first over dependencies; missing ids ignored;</text>
+    <text x="380" y="702">no cycle error</text>
+    <text x="380" y="788">append result.nodes to the shared list</text>
+    <text x="380" y="806">result.edges are discarded</text>
+    <text x="830" y="95">registerProviders(registry, RepoData)</text>
+    <text x="720" y="170">URL or absolute:</text>
+    <text x="720" y="188">warn and skip</text>
+    <text x="720" y="370">Not a factory:</text>
+    <text x="720" y="388">warn and skip</text>
+    <text x="720" y="475">Incompatible:</text>
+    <text x="720" y="493">warn and skip</text>
+  </g>
+
+  <g transform="translate(40 848)">
+    <rect width="920" height="40" rx="8" fill="#f9fafb" stroke="#9ca3af"/>
+    <path d="M20 20 L70 20" stroke="#1f2937" stroke-width="1.8" marker-end="url(#a)"/>
+    <text x="78" y="24" font-size="12" fill="#111827">normal flow</text>
+    <path d="M200 20 L250 20" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a)"/>
+    <text x="258" y="24" font-size="12" fill="#111827">skip path (build continues; import/factory errors are also caught and skipped)</text>
+  </g>
+</svg>
