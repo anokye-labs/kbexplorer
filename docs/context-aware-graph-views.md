@@ -125,7 +125,7 @@ page says why.
 | Done | Closed as completed |
 | Dropped | Closed as not planned. Left out of totals |
 | Blocked | An open issue blocks it |
-| In review | It has an open pull request, or its status is "In review" |
+| In review | It has an open, non-draft pull request, or its status is "In review" |
 | In progress | It has a draft pull request, or its status is "In progress" |
 | Ready | Anything else that is open |
 
