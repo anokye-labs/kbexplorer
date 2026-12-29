@@ -155,7 +155,8 @@ Node, not 26.3.0.
 One script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
 screenshots, and removes the Sandbox. The test certificate is trusted only inside
-the Sandbox. The last three full runs, on 2026-12-29, each passed all 25 checks.
+the Sandbox. A third full run was reported after the two-run PR summary; the
+last three full runs, on 2026-12-29, were reported as passing all 25 checks each.
 The checks cover behavior only. Times are recorded beside them and never decide a
 pass, so passing does not mean that any product gate below was met. The app:
 
