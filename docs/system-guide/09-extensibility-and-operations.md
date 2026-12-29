@@ -43,10 +43,10 @@ not intent.
 | Access config | The Engine graph gate is fixed; it does not read `config.access` (redaction boundary, stubs). |
 | Cache | Cached provider results are stored before the access gate. |
 | Core `Source` | The default load path uses `RepoSource`; external providers do not receive `sources`. |
-| Provider views | Contract exists in Core; the Engine plugin loader does not load them. |
+| Provider views | Core declares the specifier and view-kit defines `ProviderViews`, but neither the Engine plugin loader nor the Template loads them. |
 | Target names | Core `canvas` vs Template `copilot`. |
 | Lexical search | No `kbx` command builds a lexical index; `kbx search` needs an OpenAI key. |
-| Canvas semantic search | The canvas boot config does not pass `searchServiceUrl`. |
+| Canvas semantic search | The CLI injects `searchServiceUrl`, but the Template's search hook reads only `VITE_SEARCH_SERVICE_URL`; see [canvas boundary](06-search.md#canvas-boundary). |
 | Registry | No cycle detection; unknown dependency ids are ignored. |
 | Showcase pin | The hub builds template `v0.4.1`, older than the `0.4.2` documented here. |
 

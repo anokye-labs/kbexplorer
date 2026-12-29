@@ -4,8 +4,47 @@ Previous: [7. CLI](07-cli.md) · [Guide index](../system-guide.md) · Next: [9. 
 
 kbexplorer-template (0.4.2) is the web app and canvas UI: React 19, Fluent UI,
 vis-network, marked, mermaid and sql.js, with two entry points (`index.html`
-and `canvas.html`) and a `packages/view-kit` workspace for shared view
-contracts.
+and `canvas.html`) and npm workspaces under `packages/`.
+
+## Workspace packages
+
+| Package (`@anokye-labs/…`) | Path | Role | Dependencies |
+|---|---|---|---|
+| `kbexplorer-view-kit` 0.1.0 | [`packages/view-kit`](https://github.com/anokye-labs/kbexplorer-template/tree/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/packages/view-kit) | render contract shared by the host and provider-shipped views | core; React 18 or 19 as peer |
+| `kbexplorer-template-contracts` 0.1.0, private | [`packages/template-contracts`](https://github.com/anokye-labs/kbexplorer-template/tree/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/packages/template-contracts) | `TemplateKey`, `TemplateDescriptor`, `PRESENTATION_BOUNDARY_POLICY` | none at runtime |
+| `kbexplorer-template-atlas` 0.1.0, private | [`packages/template-atlas`](https://github.com/anokye-labs/kbexplorer-template/tree/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/packages/template-atlas) | "Repository Atlas" scaffold, route `/atlas` | template-contracts, React |
+| `kbexplorer-template-brief` 0.1.0, private | [`packages/template-brief`](https://github.com/anokye-labs/kbexplorer-template/tree/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/packages/template-brief) | "Execution Briefing" scaffold, route `/brief` | template-contracts, React |
+| `kbexplorer-template-field-guide` 0.1.0, private | [`packages/template-field-guide`](https://github.com/anokye-labs/kbexplorer-template/tree/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/packages/template-field-guide) | "Guided Field Guide" scaffold, route `/field-guide` | template-contracts, React |
+
+The three presentation packages are **scaffolds**: each renders only its
+descriptor's title and summary, has its own build and test scripts, and is not
+imported by the root app. Their `route` values are declarations that the root
+app does not register. A
+[boundary test](https://github.com/anokye-labs/kbexplorer-template/blob/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/tests/workspace-boundary.test.ts)
+stops them importing the Engine, the root app's source or each other, and keeps
+the shared contracts free of DOM tokens.
+
+The repository also holds `examples/quotes-provider`, an example loadable
+provider consumed as a local devDependency.
+
+### view-kit contract
+
+| Export | Shape |
+|---|---|
+| `ViewerProps` | `{ node: KBNode }` |
+| `ViewerComponent`, `LazyViewer` | `(props) => ReactNode`; a loader returning `{ default: ViewerComponent }` |
+| `RichMarkdownBlock` | `kind`, `source`, optional `hash`, `range`, `svg`, `title` |
+| `BlockRenderer` | `(block, ctx?) => BlockOutput` |
+| `BlockOutput` | `mermaid`, `svg`, `viewer` or `unsupported` |
+| `ProviderViews` | `{ viewers?, blockRenderers? }` |
+| `VIEW_API_VERSION`, `checkViewCompatibility` | view contract `1.0.0`, versioned separately from Core's provider API |
+| `EntityHeader`, `Row`, `Pill`, `ScalarList` | optional presentation components |
+
+The template uses the viewer types, block types and presentation components. Its
+source does not load a `ProviderViews` entry or call `checkViewCompatibility`,
+and its viewer registry accepts a `ViewerComponent`, not a `LazyViewer`.
+The package has a publish workflow (tags `view-kit-v*`), but it was not found on
+the public npm registry when this guide was checked.
 
 ## Loading
 

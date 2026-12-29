@@ -56,7 +56,20 @@ so keep it on loopback or put it behind your own gateway.
 | `kbx search-index` | OpenAI only (`text-embedding-3-small` default); `--check` makes no API calls. **No CLI command builds a lexical index.** |
 | `kbx search` | cosine only, so it needs `OPENAI_API_KEY` |
 | CLI canvas / affordance | cosine; on missing artifacts or any error, a substring match over authored content only, flagged `degraded: true` (graph ranking and suggestions ignored) |
-| Template | its own in-browser text search, plus optional `POST ${VITE_SEARCH_SERVICE_URL}/search` merged with text results; `features.search: false` disables search. The canvas boot config does not currently pass the service URL. |
+| Template | its own in-browser text search, plus optional `POST ${VITE_SEARCH_SERVICE_URL}/search` merged with text results; `features.search: false` disables search. See [canvas boundary](#canvas-boundary). |
+
+### Canvas boundary
+
+The CLI canvas server
+[injects `searchServiceUrl: <origin>/search`](https://github.com/anokye-labs/kbexplorer-cli/blob/639938425d18daf1c9bd3b3a6215ae40decaedd6/src/extension/canvas/registry.ts#L250)
+into the boot config and serves `POST /search`. The Template parses the value
+and uses its origin to build the `/events` and `/chat-intent` URLs. Its
+semantic-search hook does not read the boot value; it reads only
+[`VITE_SEARCH_SERVICE_URL`](https://github.com/anokye-labs/kbexplorer-template/blob/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/src/search/useSemanticSearch.ts#L45-L46).
+That hook is used by `SearchPalette`, which only the full-page app (`App.tsx`)
+mounts. So the injected URL does not by itself connect any Template search UI to
+the canvas server's `/search`. This is from reading source; it was not tested in
+a running canvas.
 
 Sources:
 [search](https://github.com/anokye-labs/kbexplorer-search/tree/be89ebc17196f58a8e6ba4d87c4df877e7ce0265/src),

@@ -21,8 +21,17 @@ dependency arrows point toward one small contract package.
 | [kbexplorer-provider-rich-markdown](https://github.com/anokye-labs/kbexplorer-provider-rich-markdown) | `@anokye-labs/kbexplorer-provider-rich-markdown` | Loadable provider for rich Markdown documents | core |
 | [kbexplorer-search](https://github.com/anokye-labs/kbexplorer-search) | `@anokye-labs/kbexplorer-search` | Unit extraction, BM25 and vector indexes, optional HTTP server | core |
 | [kbexplorer-cli](https://github.com/anokye-labs/kbexplorer-cli) | `@anokye-labs/kbx` | `kbx` commands, affordance registry, canvas server, MCP server | core, engine, search, rich-markdown |
-| [kbexplorer-template](https://github.com/anokye-labs/kbexplorer-template) | (app, not a library) | React web app and canvas UI, viewers, representation targets | core, engine, rich-markdown |
+| [kbexplorer-template](https://github.com/anokye-labs/kbexplorer-template) | (app, not a library) | React web app and canvas UI, viewers, representation targets | core, engine, rich-markdown, view-kit; devDependency on kbx |
+| [view-kit](https://github.com/anokye-labs/kbexplorer-template/tree/1cc6fa4aaf0af2b1f0eaa9c619a0d63c74d98519/packages/view-kit) (workspace in the template repo) | `@anokye-labs/kbexplorer-view-kit` | React render contract for viewers and block renderers | core |
 | [kbexplorer](https://github.com/anokye-labs/kbexplorer) | — | This hub: system documentation and the showcase deployment | checks out template in CI |
+
+The template repository has further private workspaces (`template-contracts`
+and three presentation scaffolds) that the diagram omits; see
+[template workspaces](08-template-and-rendering.md#workspace-packages).
+
+The template and CLI reference each other: the template's devDependency on
+`@anokye-labs/kbx` supplies commands such as `kbx manifest`, run by its
+`prebuild` script.
 
 Two relationships are **not** npm dependencies:
 

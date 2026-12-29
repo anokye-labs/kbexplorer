@@ -117,5 +117,8 @@ only the provider reads the file.
 
 Core allows a module to declare `views`, a specifier for a separately
 importable render entry (`viewers`, `blockRenderers`), so the data entry never
-loads React. This is a contract for UI hosts. The Engine plugin loader does not
-load views and rejects modules that *require* viewer capabilities.
+loads React. This is a contract for UI hosts; the module's shape is
+`ProviderViews` in
+[view-kit](08-template-and-rendering.md#view-kit-contract). The Engine plugin
+loader does not load views and rejects modules that *require* viewer
+capabilities.
