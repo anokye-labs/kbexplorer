@@ -749,6 +749,9 @@ evaluate React. See
 full design (canonical view-models, the `@anokye-labs/kbexplorer-view-kit`
 render contract, and site-local `views/` lenses).
 
+How the graph itself should follow the page being read is planned separately, in
+[context-aware-graph-views.md](context-aware-graph-views.md).
+
 ---
 
 ## Where things live
