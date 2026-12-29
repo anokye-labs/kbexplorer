@@ -1,7 +1,7 @@
 # Context-aware graph views
 
 > **Design doc for [Epic anokye-labs/kbexplorer#165](https://github.com/anokye-labs/kbexplorer/issues/165).**
-> Status: agreed as the plan for the epic. Nothing here is built yet. The type
+> Status: planned. Nothing here is built yet. The type
 > sketch below is a suggestion; once the contract ships in
 > [`kbexplorer-core`](https://github.com/anokye-labs/kbexplorer-core), that code
 > is the source of truth.
@@ -9,35 +9,54 @@
 ## The outcome
 
 KBX chooses how the graph looks from the page being read. An epic, feature or
-task shows its neighbourhood, a person shows the org chart, and a project shows
-its epics. A reader can pin a view or switch to the bare graph.
+task shows its neighborhood, a person shows the org chart, and a project shows
+its epics. The explorer keeps its layout, theme and controls. Only what fills the
+three parts below changes with the page.
 
 A new project page shows where a body of work stands. With the seven KBX
 repositories as the first project, **KBX can track its own progress**.
 
-## What the reader sees
+## What changes in the explorer
 
-| Page | Graph beside it | Main page adds |
+The explorer already has a place for each of these. This design fills them by entity
+type and adds one button. It does not add a new screen or a new visual style.
+
+| Part of the explorer | Today | With this design |
 |---|---|---|
-| Epic, feature, task, bug | **Neighbourhood**: blockers on the left, what it blocks on the right, its parent above, its children below | State, the reason for it, and progress |
-| Project | **Tree** of its epics, with progress | **Roster** and **Coupling** views |
-| Person | **Org chart** around that person | No change |
-| Anything else | Today's graph | No change |
+| **Page body** | The [viewer registry](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/views/viewers/registry.ts) already picks a component from the entity type. Issues carry no entity type, so they never use it. | Epics, features, tasks, bugs and projects get viewers in the same registry |
+| **Graph** | A [list of named views](https://github.com/anokye-labs/kbexplorer-template/blob/main/src/representation/views.ts) (All, Code, Docs, Work, External, Org), picked by hand. Org already asks for its own layout. | New views join the list, and the page's entity type picks one |
+| **Connections** | One fixed, flat list | The same cards, grouped by meaning |
+
+Everything else stays: the page header, the theme, the docked panel in all four
+positions, the full-screen map, search and the card overview.
+
+### What each page shows
+
+| Page | Graph | Page body adds |
+|---|---|---|
+| Epic, feature, task, bug | **Neighborhood**: blockers on the left, what it blocks on the right, its parent above, its children below | State, the reason for it, and progress. An epic also shows the roster and coupling for its own part |
+| Project | **Epics**: the project with its open epics below it | Totals, **Roster** and **Coupling** |
+| Person | **Org**, which exists today | No change |
+| Anything else | The view the reader last picked, as today | No change |
 
 - **Roster** has one row per epic or feature and one square per task, coloured by
   state.
 - **Coupling** is a grid. Rows block columns, and the diagonal shows how much of
   each group is done.
-- An epic's page shows both for its own part.
 - **Connections** are grouped by meaning, such as Tasks, Part of, Blocked by,
   Blocks and Pull requests. Every item is listed.
+- The new graph views are drawn by the graph canvas the explorer uses today, with
+  fixed positions, the same nodes and links, and states as the legend colours.
 
-The graph area has one control with three settings. The page address keeps the
-choice, so a shared link opens the same way.
+### Picking, pinning and turning off
 
-- **Follow page** is the default. The page picks the view.
-- **Pin this view** keeps the graph as it is while the reader moves between pages.
-- **Bare graph** turns special views off.
+- **The page picks.** When the page's type has its own view, that view appears first
+  among the existing view buttons and is selected.
+- **The reader can switch.** Any other button works as it does today. On the next page,
+  the page picks again.
+- **Pin** is the one new button, beside re-center and full screen. It keeps the graph
+  that is showing while the reader moves between pages.
+- **The bare graph** is the existing All view. Pin it, and special views stay off.
 
 Every card, row and square opens that item's normal page.
 
@@ -45,12 +64,12 @@ Every card, row and square opens that item's normal page.
 
 ```mermaid
 flowchart TD
-  open["Reader opens a page"] --> control{"What is the control set to?"}
-  control -->|Pin| pinned["Keep the graph that is showing"]
-  control -->|Bare| bare["Show the whole graph"]
-  control -->|Follow| find["Find the view for this entity type"]
-  find --> work["Engine works out the contents"]
-  work --> draw["Template draws them"]
+  open["Reader opens a page"] --> pin{"Is a view pinned?"}
+  pin -->|Yes| pinned["Keep the graph that is showing"]
+  pin -->|No| find{"Does this entity type have a view?"}
+  find -->|Yes| work["Engine works out the contents"]
+  find -->|No| today["Use the view the reader last picked"]
+  work --> draw["The existing graph canvas draws them"]
 ```
 
 The first match wins: a setting on the item, site settings, the provider or
@@ -63,7 +82,7 @@ A view is data, not code:
 
 ```ts
 interface GraphViewSpec {
-  id: string;              // 'neighbourhood', 'org-chart'
+  id: string;              // 'neighborhood', 'org-chart'
   label: string;
   appliesTo: string[];     // entity types: 'epic', 'feature', 'person'
   layout: string;          // open set: 'layered', 'tree', 'roster', 'matrix', 'force'
@@ -83,12 +102,22 @@ interface FlowMatch {
 }
 ```
 
+**This builds on what the template has.** Its `GraphView` already holds an id, a name,
+a layout and a function that picks the nodes. Two things are missing: which entity
+types a view is for, and the current page as an input.
+
+**Page viewers use work already planned** in the
+[structured-file design](structured-file-visualization.md). A viewer is given only its
+own node today, so a roster could not read its children. [template#493](https://github.com/anokye-labs/kbexplorer-template/issues/493)
+gives viewers the graph. [template#499](https://github.com/anokye-labs/kbexplorer-template/issues/499) adds the issue and pull request
+viewers, and this epic adds state and progress to them.
+
 **Link roles keep the layouts general.** `contains` makes a hierarchy for work and
 `reports-to` makes one for people, so one tree layout serves both. Direction has
 to be stated because the graph currently holds two opposite `contains` links
 between an issue and its repository.
 
-For flow, the end that comes first is drawn on the left of a neighbourhood and is
+For flow, the end that comes first is drawn on the left of a neighborhood and is
 the row in the coupling grid. A `blocks` link runs from the blocker to the blocked
 item, so its `firstIs` is `source`.
 
@@ -97,7 +126,7 @@ item, so its `firstIs` is `source`.
 ```mermaid
 flowchart TD
   src["Sources: GitHub issues, content model"] --> eng["engine: facts, states, view choice, contents"]
-  eng --> tpl["template: drawings, view control, project page"]
+  eng --> tpl["template: viewers, graph views, grouped connections"]
   tpl --> hub["hub: KBX progress on the showcase site"]
   core["core: view contract, view contents, blocks relation"] -. types .-> eng
   core -. types .-> tpl
@@ -112,7 +141,8 @@ draw them.
 ## Work items as entities
 
 The engine reads four facts it drops today: type, parent, blocking links and
-status. GitHub's ordinary issue list already includes all but the blocking links.
+status. It also sets each issue's entity type, which is what lets the viewer
+registry pick a component for it. GitHub's ordinary issue list already includes all but the blocking links.
 The parent arrives there as `parent_issue_url`, and children are worked out from
 the parents, so no sub-issue requests are needed. Each issue in the list also carries `issue_dependencies_summary`, with the number of
 open blockers (`blocked_by`) and of all blockers (`total_blocked_by`). So the list
@@ -193,9 +223,9 @@ can follow later.
 | Several repositories in one graph | [engine#94](https://github.com/anokye-labs/kbexplorer-engine/issues/94) | [core#105](https://github.com/anokye-labs/kbexplorer-core/issues/105) |
 | Project entity from site settings | [engine#95](https://github.com/anokye-labs/kbexplorer-engine/issues/95) | [engine#93](https://github.com/anokye-labs/kbexplorer-engine/issues/93), [engine#94](https://github.com/anokye-labs/kbexplorer-engine/issues/94) |
 | View choice and contents | [engine#96](https://github.com/anokye-labs/kbexplorer-engine/issues/96) | [core#105](https://github.com/anokye-labs/kbexplorer-core/issues/105), [engine#93](https://github.com/anokye-labs/kbexplorer-engine/issues/93) |
-| Graph area with Follow, Pin and Bare | [template#649](https://github.com/anokye-labs/kbexplorer-template/issues/649) | [engine#96](https://github.com/anokye-labs/kbexplorer-engine/issues/96), [template#556](https://github.com/anokye-labs/kbexplorer-template/issues/556) |
-| Connections grouped by meaning | [template#650](https://github.com/anokye-labs/kbexplorer-template/issues/650) | [engine#93](https://github.com/anokye-labs/kbexplorer-engine/issues/93), [template#556](https://github.com/anokye-labs/kbexplorer-template/issues/556) |
-| Project page with roster and coupling | [template#651](https://github.com/anokye-labs/kbexplorer-template/issues/651) | [engine#95](https://github.com/anokye-labs/kbexplorer-engine/issues/95), [template#649](https://github.com/anokye-labs/kbexplorer-template/issues/649) |
+| Graph view follows the page, with a pin | [template#649](https://github.com/anokye-labs/kbexplorer-template/issues/649) | [engine#96](https://github.com/anokye-labs/kbexplorer-engine/issues/96), [template#556](https://github.com/anokye-labs/kbexplorer-template/issues/556) |
+| Connections grouped by meaning | [template#650](https://github.com/anokye-labs/kbexplorer-template/issues/650) | [template#499](https://github.com/anokye-labs/kbexplorer-template/issues/499), [engine#93](https://github.com/anokye-labs/kbexplorer-engine/issues/93), [template#556](https://github.com/anokye-labs/kbexplorer-template/issues/556) |
+| Project page with roster and coupling | [template#651](https://github.com/anokye-labs/kbexplorer-template/issues/651) | [template#493](https://github.com/anokye-labs/kbexplorer-template/issues/493), [engine#95](https://github.com/anokye-labs/kbexplorer-engine/issues/95), [template#649](https://github.com/anokye-labs/kbexplorer-template/issues/649) |
 | Org chart when a person is the page | [template#652](https://github.com/anokye-labs/kbexplorer-template/issues/652) | [template#649](https://github.com/anokye-labs/kbexplorer-template/issues/649) |
 | KBX progress on the showcase, and guides | [hub#166](https://github.com/anokye-labs/kbexplorer/issues/166) | [template#651](https://github.com/anokye-labs/kbexplorer-template/issues/651), [template#652](https://github.com/anokye-labs/kbexplorer-template/issues/652), [template#635](https://github.com/anokye-labs/kbexplorer-template/issues/635) |
 
@@ -211,7 +241,7 @@ Template work waits for [template#620](https://github.com/anokye-labs/kbexplorer
   issues grouped by repository.
 - **Sites that read GitHub in the browser show less.** States and totals are the same,
   because they come from the issue list. To save requests, these sites skip the
-  lookups of which issues block which. The neighbourhood then gives the number of
+  lookups of which issues block which. The neighborhood then gives the number of
   blockers without naming them, and coupling says that the links are not loaded.
 - **Large projects need testing.** The roster and the grid are measured with 3,000
   tasks.
@@ -220,8 +250,8 @@ Template work waits for [template#620](https://github.com/anokye-labs/kbexplorer
 
 - [template#436](https://github.com/anokye-labs/kbexplorer-template/issues/436) asks for a hierarchy layout. [template#649](https://github.com/anokye-labs/kbexplorer-template/issues/649) covers it. [template#39](https://github.com/anokye-labs/kbexplorer-template/issues/39) keeps its
   other ideas.
-- [template#492](https://github.com/anokye-labs/kbexplorer-template/issues/492), [template#493](https://github.com/anokye-labs/kbexplorer-template/issues/493) and [template#504](https://github.com/anokye-labs/kbexplorer-template/issues/504) choose how a page's own content is shown.
-  This design uses the same "most specific wins" rule and does not change them.
+- [template#492](https://github.com/anokye-labs/kbexplorer-template/issues/492) and [template#504](https://github.com/anokye-labs/kbexplorer-template/issues/504) let providers and sites supply their own page
+  viewers. This design uses the same "most specific wins" rule and does not change them.
 - [cli#10](https://github.com/anokye-labs/kbexplorer-cli/issues/10) covers sharing published graphs between sites, which is
   separate.
 - KBX-10 ([hub#139](https://github.com/anokye-labs/kbexplorer/issues/139)) can use the same contract. This epic does not
