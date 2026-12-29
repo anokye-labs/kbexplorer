@@ -189,7 +189,7 @@ were not tested.
 
 **How it compares with the web explorer.** The spike now has a native map with
 icons, names, topic colors and typed relationship lines, and a native reading view
-with formatted text and links. [Screenshots](https://github.com/anokye-labs/kbx-10/tree/spike/141-native-runtime/spikes/141-native-runtime#what-it-looks-like)
+with formatted text and links. [Screenshots](https://github.com/anokye-labs/kbx-10/tree/main/spikes/141-native-runtime#what-it-looks-like)
 are in the spike. This shows that native controls can draw a readable map and a
 formatted page from the same content. It does not show parity, and no user has
 compared them. The spike has no search screen, cards, filters, zoom, themes,
