@@ -147,26 +147,27 @@ separately. A throwaway integrated spike now replaces it: one signed x64 MSIX
 (147 MB) holding a WinUI 3 app on Windows App SDK 2.7.2, Node 26.3.0, a small
 JSON-RPC host around the published Engine v0.2.2, and a generated fixture of
 exactly 10,000 nodes and 50,000 relationships. This repository holds no
-application code, so the spike (measured at local commit `f8f3c9a`) is not
-published yet; where it should live is open. Its host adapter is a test
+application code, so the spike, its scripts and the recorded runs are in
+[anokye-labs/kbx-10#1](https://github.com/anokye-labs/kbx-10/pull/1). Its host adapter is a test
 harness, not a proposed public contract, and a release needs the current patched
 Node, not 26.3.0.
 
 One script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
 screenshots, and removes the Sandbox. The test certificate is trusted only inside
-the Sandbox. The last two full runs, on 2026-12-29, each passed all 25 checks:
+the Sandbox. The last three full runs, on 2026-12-29, each passed all 25 checks:
 
 - installs and runs with no network and no Node on the machine, and loads no
   browser module;
 - keyboard only: move, open, follow a relationship, go back to the same place, add
   ideas;
-- replaces a crashed Engine in 3.3 s and a stuck one in 8.4 to 8.7 s. A 5 s
-  limit was recorded, but the available evidence does not establish what it
-  measures or whether it was met. A crash does not interrupt someone who is
+- replaces a crashed Engine in 3.3 to 4.2 s, without interrupting someone who is
   typing;
+- replaces a stuck Engine in 8.4 to 8.7 s. The app waits 5 s for a reply before it
+  treats the Engine as stuck, and the rest is restart and reload. That 5 s is the
+  spike's own setting, not an approved limit on recovery time;
 - after a forced stop, leaves no Engine process and restores every idea, the
-  half-typed one and the place in 4.4 to 4.7 s;
+  half-typed one and the place in 4.4 to 5.1 s;
 - keeps a copy of an unreadable draft and says so on screen.
 
 **What this does not show.** The host was a Ryzen 9 5950X with an RTX 5090, far
@@ -175,20 +176,26 @@ Physical devices, viewing distance, contrast, a screen reader, pointer or remote
 input, suspend and resume, update and rollback, long sessions and participants
 were not tested.
 
+**It also does not show that a native app can match the web explorer.** The spike
+draws unlabelled marks with no relationship lines and shows raw Markdown. The web
+version has a labelled map with typed relationships, formatted reading, search and
+cards. A native map and reading view should be tried before this proposal is
+accepted.
+
 What the spike taught us:
 
 - **View rebuilds are the main performance risk.** Rebuilding a 500-item view
   first caused a stall over 100 ms on every return, up to 510 ms, on this fast
-  machine. Reusing the shapes cut the longest frame while navigating to 55 ms. Following a relationship is
-  still borderline against 100 ms.
+  machine. Reusing the shapes cut the longest frame while navigating to 55 ms.
+  Following a relationship is still borderline against 100 ms.
 - **500 items cannot each carry a 36 px label at 1080p.** The spike shows 500
   marks on a map and the words in a scrolling list. The exploration design in
   [#146](https://github.com/anokye-labs/kbexplorer/issues/146) needs to settle this.
-- **The Engine takes 2.8 to 4.8 s to load this fixture** (four runs) and cannot cancel a load.
-  The only way to stop one is to end the process, so a separate process is useful
+- **The Engine takes 2.8 to 4.8 s to load this fixture** (five runs) and cannot
+  cancel a load. The only way to stop one is to end the process, so a separate process is useful
   as well as necessary.
 - **The published Engine exports no function that turns a manifest's raw
-  configuration into its config type**, so the spike shows default clusters.
+  configuration into its config type**, so the spike leaves clusters out.
 - **Restricted content can still get through.** Engine issues
   [#65](https://github.com/anokye-labs/kbexplorer-engine/issues/65),
   [#66](https://github.com/anokye-labs/kbexplorer-engine/issues/66) and
@@ -206,12 +213,12 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 
 | Gate | Approved threshold | Evidence in this spike |
 |---|---|---|
-| Cold start | p95 <= 8 s over 20 cold launches. | Not tested to this standard: 2 first launches in Sandbox took 5.7 and 6.7 s; 10 warm relaunches took 3.8 to 5.6 s. Needs 20 cold launches on the device. |
-| First usable view | <= 10 s; first interaction must not wait on full-graph layout. | Sandbox: 5.7 and 6.7 s to a focused, usable list, which waits for the Engine load. |
-| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | Sandbox, 101 to 206 actions each, p95 in two runs: focus 39 and 41 ms, open 40 and 47 ms, close 33 and 34 ms, idea 33 and 34 ms. Following a relationship: **78 and 117 ms, so not reliably within the limit.** Timed from the key reaching the app to the next XAML frame, so queued time and the display are excluded. |
+| Cold start | p95 <= 8 s over 20 cold launches. | Not tested to this standard: 3 first launches in Sandbox took 4.7 to 6.7 s; 15 warm relaunches took 3.8 to 5.6 s. Needs 20 cold launches on the device. |
+| First usable view | <= 10 s; first interaction must not wait on full-graph layout. | Sandbox: 4.7 to 6.7 s to a focused, usable list, which waits for the Engine load. |
+| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | Sandbox, 101 to 206 actions each, p95 in three runs: focus 39 to 41 ms, open 40 to 47 ms, close 33 to 34 ms, idea 33 to 34 ms. Following a relationship: **78, 85 and 117 ms, so not reliably within the limit.** Timed from the key reaching the app to the next XAML frame, so queued time and the display are excluded. |
 | Frame pacing | At 1080p/60 Hz with 500 visible items: p95 <= 16.7 ms and p99 <= 33.3 ms during a scripted five-minute scenario. | Not measurable in Sandbox: its remote display runs near 30 Hz (median 31 ms). |
 | Usability | At least 4/5 first-time participants complete both journeys without rescue; zero critical failures; at least five participants across two sessions. | Not run; participants and reference device unavailable. |
-| Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.4 and 4.7 s; autosave runs every 4 s. |
+| Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.4 to 5.1 s; autosave runs every 4 s. |
 | Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | Sizes are set to 36 px and 52 px. The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
 | Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded and only published Engine exports. The process host is throwaway, and no physical device was used. |
 
