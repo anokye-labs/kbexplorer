@@ -157,11 +157,21 @@ A project spans repositories, and two things must change for that:
 - **Settings.** A site lists its repositories. One manifest is built from all of
   them.
 
-**Private work stays private.** A built site publishes its whole manifest, so in
-this epic the issues of an added private repository are always left out, and no
-setting turns that off. Allowing named private repositories is a possible later
-step. It would need a way to host the site privately, and the project owner's
-decision. Access labels apply to issues from every repository.
+**Private work stays private.** A built site publishes its whole manifest, so
+everything withheld is removed while the manifest is built, before it is written:
+
+- every issue and pull request from an added private repository. No setting turns
+  this off in this epic
+- every issue and pull request, from any repository, whose access label withholds it
+- every parent, blocking and pull request link to a removed item, with its address,
+  number and any count that includes it.
+
+States and totals are then worked out from what is left. A public issue blocked only
+by a private one therefore shows as Ready, because saying otherwise would reveal the
+private issue. Text that someone wrote in a public issue is not changed.
+
+Allowing named private repositories is a possible later step. It would need a way to
+host the site privately, and the project owner's decision.
 
 ## Projects, and why not GitHub Projects yet
 
