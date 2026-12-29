@@ -114,8 +114,11 @@ draw them.
 The engine reads four facts it drops today: type, parent, blocking links and
 status. GitHub's ordinary issue list already includes all but the blocking links.
 The parent arrives there as `parent_issue_url`, and children are worked out from
-the parents, so no sub-issue requests are needed. The blocking links take [one more request](https://docs.github.com/en/rest/issues/issue-dependencies)
-for each issue that reports some.
+the parents, so no sub-issue requests are needed. Each issue in the list also carries `issue_dependencies_summary`, with the number of
+open blockers (`blocked_by`) and of all blockers (`total_blocked_by`). So the list
+alone says whether an issue is blocked. Finding out **which** issues block it takes
+[one more request](https://docs.github.com/en/rest/issues/issue-dependencies), made
+only for issues whose total is above zero.
 
 An item's own state is worked out in this order. The first match wins, and the
 page says why.
@@ -148,12 +151,15 @@ lowest-level item once, as Done out of all that are not Dropped.
 
 ## Several repositories
 
-A project spans repositories, and two things must change for that:
+A project spans repositories, and three things must change for that:
 
-- **Ids.** An issue is `issue-N` today. On 2026-12-29, 186 numbers were in use in
-  more than one KBX repository. The main repository keeps its ids, so existing
-  links work. Issues from other repositories include the repository in their id
-  and identity.
+- **Ids.** An issue is `issue-N` and a pull request is `pr-N` today. On 2026-12-29,
+  186 issue numbers were in use in more than one KBX repository. The main repository
+  keeps its ids, so existing links work. Every issue and pull request from another
+  repository includes the owner and repository in its id and identity.
+- **References.** `#12` means the repository the text came from. `owner/repo#12` and
+  full GitHub addresses mean the repository they name. Each becomes a link to that
+  item in the graph, or to GitHub when the item is not in the graph.
 - **Settings.** A site lists its repositories. One manifest is built from all of
   them.
 
@@ -203,8 +209,10 @@ Template work waits for [template#620](https://github.com/anokye-labs/kbexplorer
 - **Many issues have no type or parent.** On that date 301 of 783 had no type, and
   149 open issues had neither parent nor children. They still appear, as plain
   issues grouped by repository.
-- **Sites that read GitHub in the browser show less.** They skip the extra
-  blocking-link requests and say so on the page.
+- **Sites that read GitHub in the browser show less.** States and totals are the same,
+  because they come from the issue list. To save requests, these sites skip the
+  lookups of which issues block which. The neighbourhood then gives the number of
+  blockers without naming them, and coupling says that the links are not loaded.
 - **Large projects need testing.** The roster and the grid are measured with 3,000
   tasks.
 
