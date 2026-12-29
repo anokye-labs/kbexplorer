@@ -161,8 +161,10 @@ the Sandbox. The last two full runs, on 2026-12-29, each passed all 25 checks:
   browser module;
 - keyboard only: move, open, follow a relationship, go back to the same place, add
   ideas;
-- replaces a crashed Engine in 3.3 s and a stuck one in 8.4 to 8.7 s, including a
-  5 s limit; a crash does not interrupt someone who is typing;
+- replaces a crashed Engine in 3.3 s and a stuck one in 8.4 to 8.7 s. A 5 s
+  limit was recorded, but the available evidence does not establish what it
+  measures or whether it was met. A crash does not interrupt someone who is
+  typing;
 - after a forced stop, leaves no Engine process and restores every idea, the
   half-typed one and the place in 4.4 to 4.7 s;
 - keeps a copy of an unreadable draft and says so on screen.
