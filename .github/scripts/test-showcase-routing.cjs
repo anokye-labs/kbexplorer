@@ -299,6 +299,7 @@ test('workflows build Field Guide against the template repository', () => {
     '.github/workflows/showcase-build-check.yml'
   ]) {
     const workflow = fs.readFileSync(file, 'utf8');
+    assert.match(workflow, /VITE_KB_HOST_ROOT: \$\{\{ github\.workspace \}\}\/host/);
     assert.match(workflow, /VITE_KB_OWNER: anokye-labs/);
     assert.match(workflow, /VITE_KB_REPO: kbexplorer-template/);
     assert.match(workflow, /VITE_KB_BRANCH: main/);

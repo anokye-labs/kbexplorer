@@ -115,6 +115,7 @@ jobs:
           VITE_KB_LOCAL: 'true'
           VITE_KB_SKIP_REGEN: '1'
           VITE_BASE_PATH: ${{ matrix.base-path }}
+          VITE_KB_HOST_ROOT: ${{ github.workspace }}/host
           VITE_KB_OWNER: anokye-labs
           VITE_KB_REPO: kbexplorer-template
           VITE_KB_BRANCH: main
