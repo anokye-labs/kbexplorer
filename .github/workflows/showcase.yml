@@ -153,15 +153,16 @@ jobs:
 
       - name: Record immutable deployment provenance
         if: matrix.ref != ''
-        working-directory: host/.kbx/${{ matrix.package-dir }}
+        working-directory: host
         shell: bash
         env:
           ENDPOINT: ${{ matrix.id }}
           TEMPLATE_REF: ${{ matrix.ref }}
           TEMPLATE_COMMIT: ${{ steps.template.outputs.commit }}
+          PACKAGE_DIR: ${{ matrix.package-dir }}
         run: |
-          node ../.github/scripts/write-deployment-provenance.cjs \
-            dist "$ENDPOINT" "$TEMPLATE_REPO" "$TEMPLATE_REF" "$TEMPLATE_COMMIT" "$GITHUB_SHA"
+          node .github/scripts/write-deployment-provenance.cjs \
+            ".kbx/$PACKAGE_DIR/dist" "$ENDPOINT" "$TEMPLATE_REPO" "$TEMPLATE_REF" "$TEMPLATE_COMMIT" "$GITHUB_SHA"
 
       - uses: actions/upload-artifact@v4
         if: matrix.ref != ''

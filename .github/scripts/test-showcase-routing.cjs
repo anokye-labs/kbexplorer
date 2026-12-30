@@ -160,3 +160,37 @@ test('each endpoint maps to its own upstream workspace and dist', () => {
     assert.match(workflow, /@anokye-labs\/kbexplorer-template-field-guide/);
   }
 });
+
+test('deployment provenance script executes from the host workspace', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-provenance-'));
+  const dist = path.join(temp, 'packages', 'template-brief', 'dist');
+  fs.mkdirSync(dist, { recursive: true });
+
+  execFileSync(process.execPath, [
+    path.resolve('.github/scripts/write-deployment-provenance.cjs'),
+    dist,
+    'brief',
+    'anokye-labs/kbexplorer-template',
+    'v9.9.9',
+    '0123456789abcdef0123456789abcdef01234567',
+    'fedcba9876543210fedcba9876543210fedcba98'
+  ], { cwd: process.cwd(), stdio: 'pipe' });
+
+  const provenance = JSON.parse(fs.readFileSync(path.join(dist, 'deployment.json'), 'utf8'));
+  assert.equal(provenance.endpoint, 'brief');
+  assert.equal(provenance.templateRef, 'v9.9.9');
+  assert.equal(provenance.templateCommit, '0123456789abcdef0123456789abcdef01234567');
+  assert.equal(provenance.hostCommit, 'fedcba9876543210fedcba9876543210fedcba98');
+
+  fs.rmSync(temp, { recursive: true, force: true });
+
+  const workflow = fs.readFileSync('.github/workflows/showcase.yml', 'utf8').replace(/\r\n/g, '\n');
+  assert.match(workflow, /working-directory: host\n        shell: bash/);
+  assert.match(workflow, /write-deployment-provenance\.cjs/);
+  assert.match(workflow, /PACKAGE_DIR: \$\{\{ matrix\.package-dir \}\}/);
+  assert.match(workflow, /"\.kbx\/\$PACKAGE_DIR\/dist"/);
+
+  const prWorkflow = fs.readFileSync('.github/workflows/showcase-build-check.yml', 'utf8').replace(/\r\n/g, '\n');
+  assert.match(prWorkflow, /- name: Execute deployment provenance serializer/);
+  assert.match(prWorkflow, /node \.github\/scripts\/write-deployment-provenance\.cjs/);
+});
