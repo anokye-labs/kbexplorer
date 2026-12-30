@@ -100,13 +100,18 @@ the operator asks for a refresh.
 The seam gives the screens:
 
 - the complete graph, and nothing from the Engine or a file path;
-- the set's title and topics, and the source repository and branch, which relative links
-  and images need;
+- the set's title, topics and start item, and the source repository and branch, which
+  relative links and images need. The Engine picks the start item (`getHubNodeId`) before
+  it closes;
 - where it came from and which model made it, when its source was read, when the graph was
-  made, with which Engine version, whose sign-in was used, and which configured providers
-  did not load or returned nothing;
+  made, with which Engine version, whose sign-in was used, for which audience, and
+  which configured providers did not load or returned nothing;
 - for each image or video that the graph names, a copy on the device or "not available".
   Screens never fetch one themselves;
+- no trace of items that are not in the graph. Before the last good copy is saved, the
+  reader removes connections and parents that point to no item, except web addresses. The
+  Engine still leaves them in ([engine#105](https://github.com/anokye-labs/kbexplorer-engine/issues/105)), and hiding them only on screen would
+  keep them on the device and in diagnostics;
 - progress, cancel, and an error in plain words;
 - a complete new graph or none. The old one stays open until the operator accepts the new
   one, so a graph never changes by itself during a session.
@@ -118,7 +123,12 @@ search, ideas, drafts, recovery and export.
 `subgraph()`, but with the Engine inside the app that took 96 to 116 ms at p95 on the
 large fixture, against a limit of 100 ms for the whole step. The app's own lookup took
 under 1 ms and gave the same answers. The website also finds neighbors from the edges.
-This is the one Engine operation that the app repeats, so the shared tests cover it.
+This is the one Engine operation that
+the app repeats, and **it is limited to a one-step lookup over `edges`**, which is part of
+the published contract, tested against `subgraph()`. Roles, order, states and counts come
+from the graph data planned in
+[#165](https://github.com/anokye-labs/kbexplorer/issues/165), never from C#. The graph's
+`related` list cannot replace the lookup, because it stops at 12 items.
 
 **Proving that both give the same answers.** For the same manifest, configuration
 (including the source repository and provider modules), load options such as file tree
@@ -156,7 +166,7 @@ model to the other by itself.
 
 **Recommended: a JavaScript runtime inside the app, not a Node process.** Measured on
 2026-12-30 with throwaway .NET programs, [ClearScript](https://github.com/ClearFoundry/ClearScript)
-7.5.1.1 and the published Engine 0.2.2, on the same fast desktop as the other runs:
+7.5.1.1 and the published Engine 0.2.2, which is not the version to ship, on the same fast desktop as the other runs:
 
 | | Runtime inside the app | Node process, as in the spike |
 |---|---|---|
@@ -177,8 +187,9 @@ it:
   operator asks;
 - after a crash it opens the last good copy and does not repeat the build by itself.
 
-If fatal errors still occur in testing, the same build step can move to a short-lived
-second process of the app without changing the seam. A slower mini-PC will take longer to
+**If the app ever crashes on the mini-PC while building a graph larger than the fixture**,
+the same build step moves to a short-lived second process of the app. The seam does not
+change. A slower mini-PC will take longer to
 build, and that is not measured. Because the app starts from its last good copy, the start
 limits depend on reading a graph, not on building one, except the first time.
 
@@ -189,11 +200,17 @@ sign-in, so larger repositories need it. That test used the default configuratio
 must first ask the Engine's GitHub source for the repository's own configuration, as the
 website does, or its title, topics and providers are missing.
 
-**Failed requests.** The Engine hides most of them and returns a smaller graph as if it
-were complete. So the app records failures in its own `fetch`, and a network error, refused
-sign-in, rate limit or server error from GitHub fails the whole refresh. "Not found" is
-accepted only for an optional file, not for the repository or its file tree. A Wikipedia
-article, provider or picture that fails is reported, and does not fail the refresh.
+**Failed requests.** The Engine hides most of them and returns a smaller graph as if it were
+complete ([engine#77](https://github.com/anokye-labs/kbexplorer-engine/issues/77)). The app's own `fetch` can see a refused request, but not a
+file list that GitHub cut short or a file over 1 MB that loads as an empty page. It would
+also have to know which requests are optional, which is the Engine's business. **So
+engine#77 must be fixed, with the Engine reporting what it could not load, before the app
+reads GitHub live.** Then a missing part fails the refresh and the old copy stays.
+
+A Wikipedia article or a provider module that does not load is reported, and the refresh
+continues. A provider that fails while it runs stops the whole load today
+([engine#73](https://github.com/anokye-labs/kbexplorer-engine/issues/73)), so the refresh fails and the old copy stays. A missing picture never
+fails a refresh.
 
 **Providers.** Built-in providers, org chart and Wikipedia run in the app. A custom
 provider worked when its module was beside the Engine on the device, but the app does not
@@ -214,7 +231,8 @@ needs:
 - two times: when the source was read and when the file was written;
 - the Engine version, and which configured providers did not load or returned nothing;
 - a published schema and sample files;
-- text ids that are unique ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74));
+- ids and topics that are text ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)), and ids that are unique
+  ([engine#75](https://github.com/anokye-labs/kbexplorer-engine/issues/75));
 - no trace of withheld items ([engine#105](https://github.com/anokye-labs/kbexplorer-engine/issues/105));
 - a way to find each image or video that the graph names, offline.
 
@@ -224,30 +242,44 @@ older app must still open knowledge offline.
 
 ### Order of work
 
-**The Engine model can go first.** It needs nothing new from other KBX repositories. It
-opens the `repo-manifest.json` that `kbx manifest` writes today, and a public repository.
+**The Engine model can go first, for a manifest of public content.** It needs no new Engine
+feature, but it needs two releases, listed below.
 The file model waits for the shared format and, for published files, for engine#105.
 
-1. The seam, the reader and the Engine model for a manifest file, in the packaged app with
-   one plain screen ([#144](https://github.com/anokye-labs/kbexplorer/issues/144)). This
-   tests the riskiest part first.
+1. The seam, the reader and the Engine model for a manifest of public content, in the
+   packaged app with one plain screen
+   ([#144](https://github.com/anokye-labs/kbexplorer/issues/144)). This tests the riskiest
+   part first.
 2. The screens ([#145](https://github.com/anokye-labs/kbexplorer/issues/145), #146), and
-   the Engine model for a small public repository.
+   the Engine model for a small public repository, after engine#77.
 3. The Engine model with GitHub sign-in, once the access design is settled.
 4. The file model, once the shared format exists. The comparison tests join here.
 
 Until step 4 the app's last good copy is private to the app and is not a file format for
 anyone else.
 
-**A manifest needs some help.** It must be read with the website's configuration rules,
-which the Engine does not provide, so step 1 has to match and test them. It also does not
-reliably say which repository or branch it came from. Whoever adds the set enters them, and
-a title if the manifest has no configuration. Without them, relative links and images stay
-unresolved and the app says so.
+**Before step 1:**
 
-**Two open Engine bugs reach the Engine model too.** Until engine#105 is fixed, the screens
-never show a connection or parent that is not an item in the graph. Until engine#74 is
-fixed, a topic named with a number makes the build fail, and the app says so.
+- **A published Engine that withholds restricted documents.** Versions up to 0.2.5, the
+  latest on npm, can put their full text in the graph. The fix is merged
+  ([engine#87](https://github.com/anokye-labs/kbexplorer-engine/pull/87)) and not published.
+  The app pins the first version that has it, exactly, and the comparison of .NET and Node
+  is repeated on that version.
+- **A `kbx` on that Engine** ([cli#373](https://github.com/anokye-labs/kbexplorer-cli/issues/373)).
+  Until then a manifest still holds the withheld text, and the graph can still name the
+  file.
+
+**A manifest needs some help.** It must be read with the website's configuration rules. The
+website and `kbx` each have their own code for that, and KBX-10 would be a third. One
+Engine function that returns a manifest's configuration would serve all three. It can come
+after step 1, and it still needs an issue. A manifest also does not reliably say which
+repository or branch it came from. Whoever adds the set enters them, and a title if the
+manifest has no configuration. Without them, relative links and images stay unresolved and
+the app says so.
+
+**Two open Engine bugs also reach step 1.** A topic named with a number makes the build
+fail (engine#74), and the app says so. Two documents can share an id (engine#75), so the
+reader keeps both and says which ones.
 
 ### Access
 
@@ -257,7 +289,7 @@ reworked, so this lists what each model does and what KBX-10 needs answered.**
 | | Finished file | Engine in the app |
 |---|---|---|
 | Who reads the source | Whoever ran the build | Nobody signed in, for public content. Otherwise the person running the session, as themselves, through GitHub sign-in |
-| Who may open it | Whoever can get the file | To build it, whoever GitHub lets read the repository. To open the copy, anyone who can use the app on that device |
+| Who may open it | Whoever can get the file | To build it, whoever GitHub lets read the repository. To open the copy, anyone who can use the app on that device, unless it was built with a sign-in |
 | Kept on the device | The file, as the last good copy | The finished graph and the pictures it downloaded, as the last good copy. The sign-in goes in Windows' credential storage |
 
 - The app adds the sign-in inside its own `fetch`, only to requests that read the repository
@@ -267,18 +299,22 @@ reworked, so this lists what each model does and what KBX-10 needs answered.**
 - A manifest is source text, and the released `kbx` still includes withheld documents in
   it ([engine#65](https://github.com/anokye-labs/kbexplorer-engine/issues/65)). The app
   builds from it and does not keep its own copy.
+- In the Engine model KBX-10 is the host, so it has to apply the site owner's rules. It will
+  call the shared check from the access design once that exists, not its own version.
+- **Until the access design says otherwise, a graph built with a sign-in is not kept after
+  sign-out, and nobody else can open it.** This is a temporary default for step 3, not a new
+  rule for KBX.
 - What the operator opens, the whole room sees. The app shows whose access is in use.
 
-Questions for the access design: which GitHub app KBX-10 signs in with, whether signing
-out removes graphs built with that sign-in, what happens to a copy when someone loses
-access, whether a graph built with one person's access may be shown to a room or opened by
-the next person at the device, and how a device fetches a file that is not public.
+Questions for the access design: which GitHub app KBX-10 signs in with, whether the
+temporary default above is right, what happens to a copy when someone loses access,
+whether a graph built with one person's access may be shown to a room, and how a device fetches a file that is not public.
 
 ### When an item changes or disappears
 
 Ideas and the saved place keep the item's id, title and, where it has one, identity. When a
-new graph is accepted, the app looks for the id, then the identity. If neither is found it
-keeps the idea, shows the item as missing by its title, and returns the place to its topic
+new graph is accepted, the app looks for the identity, then the id, because an
+id such as `issue-12` can later mean something else. If neither is found it keeps the idea, shows the item as missing by its title, and returns the place to its topic
 or the start. Not every item has a lasting identity today.
 
 ### Still open
