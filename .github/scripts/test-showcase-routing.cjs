@@ -162,6 +162,28 @@ test('each endpoint maps to its own upstream workspace and dist', () => {
   }
 });
 
+test('Atlas placeholder pin is unavailable and cannot enable deployment', () => {
+  const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
+  const atlas = config.endpoints.find((endpoint) => endpoint.id === 'atlas');
+  assert.equal(atlas.templateRef, null);
+  assert.equal(atlas.templateRelease, null);
+
+  const env = {
+    ...process.env,
+    GITHUB_EVENT_NAME: 'push',
+    GITHUB_OUTPUT: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-atlas-')), 'output.txt'),
+    ATLAS_TEMPLATE_REF_INPUT: '',
+    BRIEF_TEMPLATE_REF_INPUT: '',
+    FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+  };
+
+  const stdout = execFileSync(process.execPath, [
+    path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+  ], { cwd: process.cwd(), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.match(stdout, /"atlas": null/);
+  assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /deployment-ready=false/);
+});
+
 test('deployment provenance script executes from the host workspace', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-provenance-'));
   const dist = path.join(temp, 'packages', 'template-brief', 'dist');

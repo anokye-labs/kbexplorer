@@ -5,8 +5,8 @@
       "id": "atlas",
       "slug": "atlas",
       "name": "Repository Atlas",
-      "templateRef": "36d04c8b7919d209e7a0c5304f288b2b9f4896db",
-      "templateRelease": "v0.4.2",
+      "templateRef": null,
+      "templateRelease": null,
       "workspace": "@anokye-labs/kbexplorer-template-atlas",
       "packageDir": "packages/template-atlas"
     },
