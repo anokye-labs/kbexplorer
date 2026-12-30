@@ -40,13 +40,15 @@ ownership unresolved.
   controls and explicit XY focus navigation, visible focus, and focus
   restoration. Do not use WebView2, DOM/CSS, browser routing, or the web template
   as the primary UI.
-- **Knowledge:** KBX-10 reads a finished graph from a file. It is one more
-  [Representation](../architecture.md#layer-4--representation) of the same `KBGraph`
-  that the website draws. It does not run the Engine or Node. The Engine stays a
-  library. This changes the approved boundary gate, so the product owner decides. See [How KBX-10 gets its knowledge](#how-kbx-10-gets-its-knowledge).
+- **Knowledge:** KBX-10 is one more
+  [Representation](../architecture.md#layer-4--representation) of the `KBGraph` that the
+  website draws. It opens a finished graph file, or builds the graph with the published
+  Engine in a JavaScript runtime inside the app. The Engine stays a library, and there is
+  no Node on the device. See [How KBX-10 gets its knowledge](#how-kbx-10-gets-its-knowledge).
 - **Packaging and updates:** signed x64 MSIX with an App Installer update source,
   separate from the website release. The app is one executable, so a single-project
-  MSIX is enough. Knowledge is updated separately from the app. Configure update
+  MSIX is enough. Knowledge is updated separately from the app. The Engine and the
+  JavaScript runtime are updated with the app, including security fixes. Configure update
   checks so an unavailable update cannot prevent offline use. Roll back by publishing
   the known-good payload as a new, higher-version package and verify that user drafts
   survive.
@@ -60,169 +62,222 @@ ownership unresolved.
 
 ## How KBX-10 gets its knowledge
 
-**An earlier version of this proposal asked the Engine to own a Node process with a
-JSON-RPC protocol for the app. That was wrong, and it is withdrawn.** It would have
-given a library a process, a transport and a lifecycle that only one consumer needs.
+**KBX-10 supports two ways, and the product owner asked for both on 2026-12-30.** It can
+open a finished graph file that was prepared elsewhere, or it can run the published Engine
+inside the app and build the graph itself. The Engine stays an unchanged library in both.
+In the first the build calls it, and in the second KBX-10 does.
 
-### Why the Engine stays a library
-
-The Engine turns a source into a graph. It has no UI, no server and no lifecycle, and
-its callers choose the source, configuration, storage and policy. That is why the same
-code serves very different programs:
+An earlier version of this proposal asked the Engine to own a Node process with a protocol
+for the app. That was wrong, and it is withdrawn. The Engine turns a source into a graph.
+It has no UI, server or lifecycle, and its callers do the hosting:
 
 | Program | Who runs the Engine | What the program adds |
 |---|---|---|
 | Website | The page itself, from a baked manifest or from GitHub | Screens, routes, styles |
-| `kbx` commands | The CLI, on demand | Arguments, files, output |
-| MCP server | The CLI process | Transport, consent |
-| Canvas | The page, from the manifest baked into its build, and the CLI's Node process again for agent actions | Agent actions and events |
+| `kbx` commands and MCP server | The CLI process | Arguments, output, transport, consent |
+| Canvas | The page, and the CLI's Node process again for agent actions | Agent actions and events |
 | Search index | `kbx search-index`, ahead of time | The index files |
+| **KBX-10, Engine model** | **The app, in a JavaScript runtime inside it** | **Native screens, network access, storage** |
+| **KBX-10, file model** | **The build that writes the file** | **Native screens, storage** |
 
-Search is the closest precedent. The Engine runs once, ahead of time, and a separate
-program reads the result. The
-[one-way dependency rule](../architecture.md#the-one-way-dependency-rule) says the same
-thing in general: a Representation draws a finished graph and never imports the Engine.
-
-### The decision for the product owner
-
-Two options are workable. The Engine stays an unchanged library in both. In option B the
-build calls it. In option E KBX-10 calls it.
-
-| | **B. Read a finished graph file (recommended)** | **E. Run the Engine inside KBX-10** |
-|---|---|---|
-| What it means | Knowledge is prepared elsewhere. The app opens the finished graph. | The app runs the published Engine on the device and builds the graph from a manifest. |
-| Speed | A small reader program opened the large fixture in about 0.7 to 1.1 s. | First view took 4.6 to 6.7 s on a very fast desktop, against limits of 8 s and 10 s. A mini-PC could miss them. That is an inference, not a measurement. |
-| What the app carries | Its own neighbor lookup | An Engine runtime, in one of the two forms below |
-| How far it is | Not yet tried in the app. Needs the graph file to be defined and written first. | Built and tested in the spike with Node, including crash recovery, but not on the reference device. |
-| The approved brief | **Changes it.** See below. | Meets the boundary gate as written. |
-
-**Both options need someone to prepare and deliver content.** Option E could avoid that
-only by reading GitHub live from the room PC. That needs a network, sign-in for private
-repositories, and custom providers running on that PC.
-
-**Option E has two forms:**
-
-- **A Node process beside the app.** This is what the spike did. It adds 137 MB before
-  compression, a private protocol, and handling for a crashed or stuck process.
-- **The Engine in a JavaScript runtime inside the app**, with no Node, second process or
-  protocol. A throwaway .NET program on 2026-12-30 ran the published Engine 0.2.2 this way
-  with [ClearScript](https://github.com/ClearFoundry/ClearScript), whose V8 library is 30 MB. It
-  loaded the 578 public items in 0.8 s and the large fixture in 5.6 to 5.9 s, and all 50
-  sampled neighborhoods in each matched. The Engine's own neighbor lookup took 96 to
-  116 ms at p95 on the large fixture, so the app would still need an index. That runtime
-  has no `fetch`, so providers that use the network would need it supplied. A crash in V8
-  would take the app down with it. It has not been tried in the KBX-10 app.
-
-**What option B changes.** The brief and epic
-[#139](https://github.com/anokye-labs/kbexplorer/issues/139) ask KBX-10 to show that a
-native app can use the published Engine, without copying its logic. With option B:
-
-- KBX-10 would show that a native app can work from the graph the Engine produces, not
-  that the Engine runs inside one. The spike has already shown part of the second: a
-  native app used the published Engine, though not on the reference device.
-- The app would find an item's neighbors itself. The Engine also offers that, as
-  `subgraph()`. The website already finds neighbors from the edges, and shared test
-  files would check the app's answers against the Engine's.
-
-Option B is recommended because nothing in the brief needs graphs built on the device. It
-opens faster, and a shared room screen has fewer parts that can fail. The lighter form of
-option E is a fair second choice. It is the better one if running the Engine inside a
-native app matters more than speed and simplicity.
-
-### Options that do not work
-
-| Option | Why not |
-|---|---|
-| **A. Read `repo-manifest.json`** | It holds source text, not a graph. KBX-10 would have to rebuild providers, identity and relationships in C#, which copies the Engine. |
-| **C. Use `kbx mcp`** | Made for agents. Every graph call rebuilds the graph, too slow for a 100 ms step. `graph_neighbors` gives no relationship types, no tool lists all items or topics, and the graph leaves out the file tree and GitHub work items. It also needs Node and a checkout on the device. |
-| **D. Use `kbx explore`** | Each call starts Node and rebuilds the graph. As a one-time export it drops most item fields, and it ignores the site's configuration, so its topic names and colors and its added providers are missing. |
-| **JSON-LD export** | The website's holds titles and untyped links, with no text or topics. The one in `kbx explore` holds titles and topics, with no text or links. |
-
-### How option B works
+### One seam
 
 ```mermaid
 flowchart LR
-  S["Any source and provider"] --> E["Engine, still a library<br/>run by the build"]
-  E --> F["Graph file<br/>KBGraph and a small header"]
-  F --> K["KBX-10<br/>native reader, works offline"]
-  E --> W["Website, canvas, search, MCP<br/>unchanged"]
+  F["Finished graph file"] --> R
+  S["Manifest or GitHub"] --> E["Published Engine<br/>inside the app"] --> R["Reader<br/>one graph, one header"]
+  R --> C["Last good copy<br/>on the device"]
+  R --> K["Native screens"]
+  C --> K
 ```
 
-**The app owns** layout, focus, styles, which items to draw first, finding neighbors,
-text search, ideas, drafts, recovery and export. **The app does not own** ingestion,
-identity, relationship meaning or inferred links.
+**Both models end in the same thing: a finished `KBGraph` with a small header.** The
+screens receive that and cannot tell which model made it. The Engine model does this by
+building the graph once, handing it to the same reader that opens files, and then closing
+the Engine. No Engine runs while someone presents.
 
-**The file.** The access epic
-[#168](https://github.com/anokye-labs/kbexplorer/issues/168) already plans for one build
-to write both the website's data and this graph file, with the producer, format and
-version defined once. KBX-10 should use that file, not define its own. It needs:
+The seam gives the screens:
 
-- the `KBGraph`, which is a TypeScript type in core and not yet a file format;
-- a header with a format version, the site's title and topics, the source repository and
-  branch, the Engine and core versions, and two times: when the source was read and when
-  the file was written;
-- a published schema and shared sample files, which also cover the `layer` field that
-  the Engine adds and core does not declare;
-- a check, when it is written, that ids are text and unique
-  ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)) and that
-  every configured provider produced something.
+- the complete graph, and nothing from the Engine or a file path;
+- the set's title and topics, and the source repository and branch, which relative links
+  and images need;
+- where it came from, when its source was read, when the graph was made, and with which
+  Engine version;
+- progress, cancel, and an error in plain words;
+- a complete new graph or none. The old one stays open until the operator accepts the new
+  one, and a graph is never changed in the middle of a session.
+
+Everything after the seam is written once: layout, focus, styles, finding neighbors, text
+search, ideas, drafts, recovery and export.
+
+**Finding neighbors stays in the app for both models.** The Engine offers it as
+`subgraph()`, but with the Engine inside the app that took 96 to 116 ms at p95 on the
+large fixture, against a limit of 100 ms for the whole step. The app's own lookup took
+under 1 ms and gave the same answers. The website also finds neighbors from the edges.
+This is the one Engine operation that the app repeats, so the shared tests cover it.
+
+**Proving that both give the same answers.** For the same manifest, configuration and
+Engine version, the two graphs must be identical:
+
+1. A shared set of test sources covers every provider and kind of content. Each goes
+   through both models, and the graphs are compared field by field.
+2. The app's neighborhoods are compared with the Engine's `subgraph()`.
+3. The same screen tests run once per model.
+
+The first check already works on two sets. The Engine inside a .NET program and the Engine
+in Node gave byte-for-byte the same graph for 578 and for 10,000 items. Graphs may differ
+when the Engine versions differ, when Wikipedia is read at different times, or when one
+comes from live GitHub and the other from a manifest. The header shows the first two. The
+third needs its own test.
+
+### When each model is used
+
+**The operator picks a knowledge set, not a model.** Whoever sets up the device adds each
+set once, as a file, a file address or a repository. That decides the model.
+
+| | Finished file | Engine in the app |
+|---|---|---|
+| Use it for | Prepared presentations, custom providers, devices with no sign-in | A repository that nobody has prepared, and the newest state of the work |
+| Opens | A graph file, on the device or at an address | A `repo-manifest.json` file, or a GitHub repository |
+| Needs a network | Only to fetch a new file | For GitHub and Wikipedia. Not for a manifest without network providers |
+| The app shows | "Prepared file", the source, and when the source was read | "Built on this device", the source, when it was read, and as whom |
+
+In both models the app opens its last good copy first, so starting never waits for a
+network or for the Engine. It shows the age of that copy and whether it is offline. A
+refresh that fails says so and changes nothing. The app never switches a set from one
+model to the other by itself.
+
+### How the Engine runs in the app
+
+**Recommended: a JavaScript runtime inside the app, not a Node process.** Measured on
+2026-12-30 with throwaway .NET programs, [ClearScript](https://github.com/ClearFoundry/ClearScript)
+7.5.1.1 and the published Engine 0.2.2, on the same fast desktop as the other runs:
+
+| | Runtime inside the app | Node process, as in the spike |
+|---|---|---|
+| Added to the package, before compression | About 42 MB | 137 MB |
+| Second process and protocol | No | Yes |
+| Build the graph: 578 items, 10,000 items | 0.8 s, 5.6 to 6.2 s | Large set 2.7 to 4.8 s, in Sandbox |
+| Engine stuck | Stopped 6 ms after the request, and usable again | 8.0 to 8.7 s, by restarting it |
+| Engine out of memory | A limit set by the app stopped it. **Past the runtime's own limit, the whole app ended** | Only the Node process ends |
+| Tried in the KBX-10 app | No | Yes |
+
+The Node process is safer in one case: a fatal error in the runtime takes the app with it.
+That risk is limited to the seconds while a graph is being built, and the design reduces
+it:
+
+- the app sets a memory limit well below the runtime's own, and a time limit;
+- it saves ideas before it starts a build, and does not build during a session unless the
+  operator asks;
+- after a crash it opens the last good copy and does not repeat the build by itself.
+
+If fatal errors still occur in testing, the same build step can move to a short-lived
+second process of the app without changing the seam. A slower mini-PC will take longer to
+build, and that is not measured. Because the app starts from its last good copy, the start
+limits depend on reading a graph, not on building one, except the first time.
+
+**Network.** The runtime has no network of its own, so the app supplies `fetch` and a few
+other browser functions. With that, the Engine read a small public GitHub repository live
+(9 items, 13 requests) and a Wikipedia article. GitHub allows 60 requests an hour without
+sign-in, so larger repositories need it.
+
+**Providers.** Built-in providers, org chart and Wikipedia run in the app. A custom
+provider worked when its module was beside the Engine on the device, but the app does not
+fetch provider code from a repository, and the Engine refuses web addresses for it. A
+module that needs Node or an npm package will not load. When a set names a provider that
+the app cannot run, the app says which one and what is missing. The finished file is the
+way to show that content.
+
+### What KBX-10 needs from the graph file
+
+The format, its owner and its writer belong to the shared KBX work, not to KBX-10. The app
+needs:
+
+- the complete `KBGraph`, including the `layer` field that the Engine adds and core does
+  not declare;
+- its own format version, separate from the Engine and core versions;
+- the site's title and topics, and the source repository, branch and commit where known;
+- two times: when the source was read and when the file was written;
+- the Engine version, and which configured providers did not load or returned nothing;
+- a published schema and sample files;
+- text ids that are unique ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74));
+- no trace of withheld items ([engine#105](https://github.com/anokye-labs/kbexplorer-engine/issues/105));
+- a way to find each image or video that the graph names, offline.
 
 The app ignores fields it does not know, skips a bad item with a visible notice, and
 refuses a newer major version while keeping its last good copy. After a rollback, the
 older app must still open knowledge offline.
 
-**Matching the website.** The same manifest alone does not give the same graph. The build
-must also use the same Engine version, the website's configuration rules and the same
-location for custom providers. `kbx` is on an older Engine today
-([cli#373](https://github.com/anokye-labs/kbexplorer-cli/issues/373)). Wikipedia is read
-when each graph is built, so its items can still differ.
+### Order of work
 
-**Choosing and refreshing knowledge.** The operator picks from a list of knowledge sets.
-Each one is a file on the device or a file at a configured address. The app shows its
-source, its age and whether it is offline. A refresh or import that fails says so and
-leaves the current set open. A new file is read completely and offered to the operator,
-and never replaces the graph in the middle of a session.
+**The Engine model can go first.** It needs nothing new from other KBX repositories. It
+opens the `repo-manifest.json` that `kbx manifest` writes today, and a public repository.
+The file model waits for the shared format and, for published files, for engine#105.
 
-**When an item changes or disappears.** Ideas and the saved place keep the item's id,
-title and, where it has one, identity. The app looks for the id, then the identity. If
-neither is found it keeps the idea, shows the item as missing by its title, and returns
-the place to its topic or the start. Not every item has a lasting identity today.
+1. The seam, the reader and the screens, with sample graphs made by the published Engine.
+2. The Engine model, for a manifest file and a small public repository.
+3. The Engine model with GitHub sign-in, once the access design is settled.
+4. The file model, once the shared format exists. The comparison tests join here.
 
-**Access.** KBX-10 adds no rules.
+Until step 4 the app's last good copy is private to the app and is not a file format for
+anyone else. A manifest must be read with the website's configuration rules, which the
+Engine does not provide, so step 2 has to match and test them.
 
-- A file made for everyone holds only public content. Issues and ongoing work are due to
-  leave published pages ([#175](https://github.com/anokye-labs/kbexplorer/issues/175)).
-- A file made by the person running the session holds what their own GitHub access can
-  read, as #168 plans for the canvas and this app. Whoever can get the file can read it,
-  so it belongs where GitHub's own access applies.
-- A copy already on a device keeps what it held. If an item is restricted later, or
-  someone loses access, the copy changes only at the next refresh or when it is removed.
-- **Before a file is published, the Engine needs a bug fix.** A finished graph still
-  names withheld items in the connections and parents of the items it keeps
-  ([engine#105](https://github.com/anokye-labs/kbexplorer-engine/issues/105)). That is a
-  bug for every KBX program, not a new feature for KBX-10.
+### Access
+
+KBX-10 adds no access rules, and nobody pastes a token. **The KBX access design is being
+reworked, so this lists what each model does and what KBX-10 needs answered.**
+
+| | Finished file | Engine in the app |
+|---|---|---|
+| Who reads the source | Whoever ran the build | Nobody signed in, for public content. Otherwise the person running the session, as themselves, through GitHub sign-in |
+| Who may open it | Whoever can get the file | Whoever GitHub lets read the repository |
+| Kept on the device | The file, as the last good copy | The finished graph, as the last good copy. The sign-in goes in Windows' credential storage |
+
+- The app adds the sign-in to GitHub requests itself. The Engine and provider code never
+  receive it.
+- A manifest is source text, and the released `kbx` still includes withheld documents in
+  it ([engine#65](https://github.com/anokye-labs/kbexplorer-engine/issues/65)). The app
+  builds from it and does not keep its own copy.
+- What the operator opens, the whole room sees. The app shows whose access is in use.
+
+Questions for the access design: which GitHub app KBX-10 signs in with, whether signing out
+removes graphs built with that sign-in, what happens to a copy when someone loses access,
+and how a device fetches a file that is not public.
+
+### When an item changes or disappears
+
+Ideas and the saved place keep the item's id, title and, where it has one, identity. When a
+new graph is accepted, the app looks for the id, then the identity. If neither is found it
+keeps the idea, shows the item as missing by its title, and returns the place to its topic
+or the start. Not every item has a lasting identity today.
 
 ### Still open
 
 | Question | Where it is decided |
 |---|---|
-| Producer, format and version of the file. A new `kbx` command, `kbx render`, or a larger `kbx explore emit` could all write it. | #168, with the CLI's owners |
-| Where files are published, who makes them and how often. A public file could sit beside the website. A private one needs a place that GitHub's access protects, and a way for the device to sign in. | The product owner, with #168 and [#148](https://github.com/anokye-labs/kbexplorer/issues/148) |
-| The format for exporting a session. KBX has none today, with either option. | [#147](https://github.com/anokye-labs/kbexplorer/issues/147) |
-| Presentation order and presenter notes. KBX has no contract for them, so KBX-10 would first keep them itself. | [#146](https://github.com/anokye-labs/kbexplorer/issues/146) |
-| Search by meaning. The existing search server is a local program, so it would need a host and GitHub's access in front of it. Offline search of titles and text does not need it. | A separate decision |
+| Producer, format and version of the graph file | The shared KBX work |
+| Sign-in, copies on the device and private files | The access design, with [#148](https://github.com/anokye-labs/kbexplorer/issues/148) |
+| The format for exporting a session. KBX has none today | [#147](https://github.com/anokye-labs/kbexplorer/issues/147) |
+| Presentation order and presenter notes. KBX has no contract for them, so KBX-10 would first keep them itself | [#146](https://github.com/anokye-labs/kbexplorer/issues/146) |
+| Search by meaning. The existing search server is a local program, so it would need a host | A separate decision. Offline search of titles and text does not need it |
 
-**This need not wait for all of #168.** The graph file could be its own feature, with the
-schema in core and the writer in the build. For a public repository's public content it
-needs the engine#105 fix, not the new access rules.
+### Other ways that do not work
 
-Until the file is defined, a temporary one made by a script in the KBX-10 repository is
-enough for tests. It is not a contract and must not ship.
+| Option | Why not |
+|---|---|
+| **Read a manifest without the Engine** | It holds source text, not a graph. KBX-10 would have to rebuild providers, identity and relationships in C#, which copies the Engine. |
+| **Use `kbx mcp`** | Made for agents. Every graph call rebuilds the graph, too slow for a 100 ms step. `graph_neighbors` gives no relationship types, no tool lists all items or topics, and the graph leaves out the file tree and GitHub work items. It also needs Node and a checkout on the device. |
+| **Use `kbx explore`** | Each call starts Node and rebuilds the graph. As a one-time export it drops most item fields, and it ignores the site's configuration, so its topic names and colors and its added providers are missing. |
+| **JSON-LD export** | The website's holds titles and untyped links, with no text or topics. The one in `kbx explore` holds titles and topics, with no text or links. |
 
 ### Providers, content and media
 
-KBX-10 needs no code for a particular provider, but it does need a native view for each
-kind of content. The test app only had a view for authored text.
+Both models end in the same graph, so the table below holds for both, with three
+differences. Issues, pull requests and people need GitHub data, from the build or from live
+reading. Custom providers mostly need the finished file. Images and video need copies
+beside a file, or a download when the Engine model reads GitHub. The test app only had a
+view for authored text.
 
 | Content | In the graph | On KBX-10 |
 |---|---|---|
@@ -240,14 +295,15 @@ kind of content. The test app only had a view for authored text.
 | Icons, page themes, lenses | Names and web style values | The app ships its own icons and styles, and ignores what it cannot use |
 
 Images and video follow the shared media design in
-[core#108](https://github.com/anokye-labs/kbexplorer-core/issues/108) and #168.
+[core#108](https://github.com/anokye-labs/kbexplorer-core/issues/108) and
+[#168](https://github.com/anokye-labs/kbexplorer/issues/168).
 
-### Evidence for option B
+### Evidence for the reader
 
 The test app made three kinds of request: open, neighborhood and item. The finished graph
 answers all three. This was checked on 2026-12-30 with a small throwaway .NET program,
-outside the app, on the same fast desktop as the other runs. **That program, the
-ClearScript one and their output are not published, so nobody else can repeat them yet.**
+outside the app, on the same fast desktop as the other runs. **The throwaway programs and
+their output are not published, so nobody else can repeat them yet.**
 
 | | 10,000 items, 50,000 relationships | kbexplorer's public content, 578 items |
 |---|---|---|
@@ -265,16 +321,16 @@ Several things the test app reported as Engine gaps are not gaps. Styles belong 
 Representation, both HTML and raw Markdown are in the graph, and all relationships that
 the Engine keeps are in `edges`.
 
-### Effect on the issues, if option B is accepted
+### Effect on the issues
 
 | Issue | What changes |
 |---|---|
-| [#139](https://github.com/anokye-labs/kbexplorer/issues/139) | The goal: proof of the graph contract, not of the Engine inside a native app |
-| #141 | The accepted decision defines how the app uses the graph file, not an Engine integration contract |
-| [#144](https://github.com/anokye-labs/kbexplorer/issues/144) | Prove that the app reads the graph file, matches the Engine's neighborhoods, and handles a missing, damaged or newer file |
+| [#139](https://github.com/anokye-labs/kbexplorer/issues/139) | Nothing in its goal. The Engine model gives the proof it asks for, and the file model adds a second way in |
+| #141 | The accepted decision defines the seam and how the app hosts the Engine |
+| [#144](https://github.com/anokye-labs/kbexplorer/issues/144) | Prove the Engine model in the packaged app, and that the app's neighborhoods match the Engine's |
 | #146 | The app finds neighbors and searches text itself |
-| #148 | Refreshing files replaces a live connection to the Engine. Sign-in matters only for private files |
-| [#150](https://github.com/anokye-labs/kbexplorer/issues/150) | Test file format versions, ids that change between files, and opening knowledge after a rollback |
+| #148 | Sign-in, retries and storage apply to the Engine model. Both need refresh and a last good copy |
+| [#150](https://github.com/anokye-labs/kbexplorer/issues/150) | Test that both models agree, Engine and file format versions, ids that change, and opening knowledge after a rollback |
 
 ## Alternatives considered
 
@@ -312,8 +368,8 @@ generated fixture of exactly 10,000 nodes and 50,000 relationships, and
 kbexplorer's own public content (578 nodes, 1,226 relationships). This repository holds no
 application code, so the spike, its scripts and the recorded runs are in
 [anokye-labs/kbx-10#1](https://github.com/anokye-labs/kbx-10/pull/1). **It ran the
-Engine in a Node process beside the app (option E)**, so the Engine recovery results and
-load times below apply to the product only if that form of option E is chosen.
+Engine in a Node process beside the app**. The product would run it in a runtime inside the app instead,
+so the Engine recovery results and load times below describe the spike, not the product.
 
 A script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
@@ -400,12 +456,11 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 | Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.4 s; autosave runs every 4 s. |
 | Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | List labels are 36 px and the page title is 52 px. **These miss the gate:** map names (24 px), buttons in the reading view (30 to 32 px) and headings inside the text (35 to 46 px). The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
 | Resume and reconnect | After suspend and resume, the same knowledge set, topic and focus within 3 s. After an input device reconnects, usable focus within 5 s without a restart. | Not tested. |
-| Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded. The test app used option E's Engine host. No physical device was used. |
+| Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded. The test app ran the published Engine in a Node process, which the product would not use. No physical device was used. |
 
-**Proposed change, not approved:** if option B is accepted, the native boundary gate would
-ask for knowledge from published KBX contracts instead of domain operations from published
-Engine contracts. The brief's purpose and web template sections, the proof standard in
-#139 and the definition of done in #141 need the same change.
+The Engine model meets the native boundary gate, except that the app finds neighbors
+itself, for speed. The product owner should confirm that exception. The file model runs no
+Engine on the device, so it does not meet the gate on its own.
 
 ## Decisions and work that remain blocked
 
@@ -416,8 +471,8 @@ Windows 11 edition/build, display model, wireless keyboard, pointing device,
 and alternate remote/air-mouse. A local development machine cannot be assumed
 to equal that reference.
 
-The product owner must choose between options B and E, because B changes the approved
-boundary gate. The product owner must approve the runtime, package/update
+The product owner has asked for both the file model and the Engine model. They must still
+accept this design, and approve the runtime, package/update
 path, minimum Windows build, and the draft-retention/rollback policy. Follow-on
 implementation must then run the packaged vertical slice and every gate above
 on the named device; simulated tests cannot prove physical-distance legibility
