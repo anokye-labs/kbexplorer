@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const [distDir, endpoint, templateRepository, templateRef, templateCommit, hostCommit] = process.argv.slice(2);
 if (!distDir || !endpoint || !templateRepository || !templateRef || !templateCommit || !hostCommit) {
@@ -14,7 +15,10 @@ const provenance = {
   templateRepository,
   templateRef,
   templateCommit,
-  hostCommit
+  hostCommit,
+  indexSha256: crypto.createHash('sha256')
+    .update(fs.readFileSync(path.join(distDir, 'index.html')))
+    .digest('hex')
 };
 
 fs.writeFileSync(path.join(distDir, 'deployment.json'), `${JSON.stringify(provenance, null, 2)}\n`);

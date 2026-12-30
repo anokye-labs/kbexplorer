@@ -206,8 +206,17 @@ jobs:
         run: node .github/scripts/assemble-showcase.cjs staging published
       - name: Verify routes and fallback documents
         run: node .github/scripts/verify-showcase.cjs --root published
+      - name: Prepare expected deployment provenance
+        env:
+          HOST_COMMIT: ${{ github.sha }}
+        run: node .github/scripts/prepare-expected-provenance.cjs staging "$HOST_COMMIT" .expected-provenance.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: published
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify live endpoint roots, deep links, and provenance
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          HOST_COMMIT: ${{ github.sha }}
+        run: node .github/scripts/verify-live-showcase.cjs --base-url "$PAGE_URL" --expected-provenance .expected-provenance.json --expected-host-commit "$HOST_COMMIT"
