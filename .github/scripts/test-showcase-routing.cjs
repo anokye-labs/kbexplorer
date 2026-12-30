@@ -234,11 +234,59 @@ test('deployment provenance script executes from the host workspace', () => {
   assert.match(prWorkflow, /node \.github\/scripts\/write-deployment-provenance\.cjs/);
 });
 
+test('expected provenance is prepared from each deployed artifact', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-expected-'));
+  const staging = path.join(temp, 'staging');
+  const hostCommit = 'fedcba9876543210fedcba9876543210fedcba98';
+  const templateCommit = '0123456789abcdef0123456789abcdef01234567';
+
+  for (const slug of ['atlas', 'brief', 'field-guide']) {
+    const dir = path.join(staging, slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'deployment.json'), JSON.stringify({
+      endpoint: slug,
+      templateRepository: 'anokye-labs/kbexplorer-template',
+      templateRef: templateCommit,
+      templateCommit,
+      hostCommit
+    }));
+  }
+
+  const output = path.join(temp, 'expected.json');
+  execFileSync(process.execPath, [
+    path.resolve('.github/scripts/prepare-expected-provenance.cjs'),
+    staging,
+    hostCommit,
+    output
+  ], { cwd: process.cwd(), stdio: 'pipe' });
+
+  const expected = JSON.parse(fs.readFileSync(output, 'utf8'));
+  assert.equal(expected.hostCommit, hostCommit);
+  assert.equal(expected.endpoints.atlas.templateCommit, templateCommit);
+  assert.equal(expected.endpoints.brief.templateCommit, templateCommit);
+  assert.equal(expected.endpoints['field-guide'].templateCommit, templateCommit);
+  fs.rmSync(temp, { recursive: true, force: true });
+});
+
+test('deployment workflow prepares and verifies expected provenance', () => {
+  const workflow = fs.readFileSync('.github/workflows/showcase.yml', 'utf8').replace(/\r\n/g, '\n');
+  assert.match(workflow, /prepare-expected-provenance\.cjs staging "\$HOST_COMMIT" \.expected-provenance\.json/);
+  assert.match(workflow, /--expected-provenance \.expected-provenance\.json/);
+  assert.match(workflow, /--expected-host-commit "\$HOST_COMMIT"/);
+});
 test('live verifier checks roots, deep links, and deployment provenance', async () => {
   const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
   const requested = [];
   const mockFetch = async (url) => {
     requested.push(url);
+    if (url.includes('__deployment_deep_link_probe__')) {
+      const slug = url.includes('/atlas/') ? 'atlas' : url.includes('/brief/') ? 'brief' : 'field-guide';
+      return {
+        ok: false,
+        status: 404,
+        text: async () => `<script>const endpoint="${slug}";fetch('/kbexplorer/'+endpoint+'/index.html')</script>`
+      };
+    }
     if (url.endsWith('/deployment.json')) {
       const slug = url.includes('/atlas/') ? 'atlas' : url.includes('/brief/') ? 'brief' : 'field-guide';
       return {
@@ -262,4 +310,78 @@ test('live verifier checks roots, deep links, and deployment provenance', async 
     assert.ok(requested.includes(`https://example.test/kbexplorer/${endpoint.slug}/`));
     assert.ok(requested.includes(`https://example.test/kbexplorer/${endpoint.slug}/__deployment_deep_link_probe__`));
   }
+});
+
+test('live verifier rejects wrong deep-link shells and provenance', async () => {
+  const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
+  const wrongShellFetch = async (url) => {
+    if (url.includes('__deployment_deep_link_probe__')) {
+      return { ok: false, status: 404, text: async () => '<html><body>wrong shell</body></html>' };
+    }
+    if (url.endsWith('/deployment.json')) {
+      const slug = url.includes('/atlas/') ? 'atlas' : url.includes('/brief/') ? 'brief' : 'field-guide';
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          endpoint: slug,
+          templateRepository: 'anokye-labs/kbexplorer-template',
+          templateRef: '0123456789abcdef0123456789abcdef01234567',
+          templateCommit: '0123456789abcdef0123456789abcdef01234567',
+          hostCommit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        })
+      };
+    }
+    return { ok: true, status: 200 };
+  };
+
+  await assert.rejects(
+    verifyLiveShowcase(
+      'https://example.test/kbexplorer/',
+      { ...config, endpoints: [config.endpoints[0]] },
+      wrongShellFetch
+    ),
+    /endpoint-aware 404 shell/
+  );
+
+  const provenanceFetch = async (url) => {
+    if (url.includes('__deployment_deep_link_probe__')) {
+      return { ok: false, status: 404, text: async () => '<script>fetch("/kbexplorer/atlas/index.html")</script>' };
+    }
+    if (url.endsWith('/deployment.json')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          endpoint: 'atlas',
+          templateRepository: 'anokye-labs/kbexplorer-template',
+          templateRef: '0123456789abcdef0123456789abcdef01234567',
+          templateCommit: '0123456789abcdef0123456789abcdef01234567',
+          hostCommit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        })
+      };
+    }
+    return { ok: true, status: 200 };
+  };
+  const expected = {
+    hostCommit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    endpoints: {
+      atlas: {
+        templateRef: '0123456789abcdef0123456789abcdef01234567',
+        templateCommit: '0123456789abcdef0123456789abcdef01234567',
+        hostCommit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+      }
+    }
+  };
+
+  await assert.rejects(
+    verifyLiveShowcase(
+      'https://example.test/kbexplorer/',
+      { ...config, endpoints: [config.endpoints[0]] },
+      provenanceFetch,
+      expected,
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    ),
+    /host commit mismatch|provenance mismatch/
+  );
 });

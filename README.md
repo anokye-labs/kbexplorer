@@ -89,7 +89,6 @@ showcase endpoints:
 The endpoints are built from separate immutable template refs. Deployment is
 blocked until all three refs correspond to published template releases; scheduled
 and automatic deployments must not substitute `main` or an unpinned branch.
-
 When a Template 1/2/3 implementation has merged and a published immutable release
 is available, integrate it with a one-endpoint follow-up:
 
