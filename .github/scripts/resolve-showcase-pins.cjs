@@ -62,7 +62,15 @@ for (const endpoint of config.endpoints) {
     resolved[endpoint.id] = null;
     continue;
   }
-  resolved[endpoint.id] = resolveCommit(selected, config.templateRepository);
+  const blocked = new Set(endpoint.blockedTemplateRefs || []);
+  if (blocked.has(selected)) {
+    throw new Error(`Deployment blocked: ${endpoint.id} ref ${selected} is a known placeholder/scaffold`);
+  }
+  const commit = resolveCommit(selected, config.templateRepository);
+  if (blocked.has(commit)) {
+    throw new Error(`Deployment blocked: ${endpoint.id} resolved to blocked placeholder commit ${commit}`);
+  }
+  resolved[endpoint.id] = commit;
 }
 
 const missing = config.endpoints

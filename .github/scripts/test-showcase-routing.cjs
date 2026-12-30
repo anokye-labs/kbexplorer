@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { verifyLiveShowcase } = require('./verify-live-showcase.cjs');
 
 test('assemblies preserve the Atlas pin and safely represent unavailable endpoints', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-showcase-'));
@@ -167,6 +168,7 @@ test('Atlas placeholder pin is unavailable and cannot enable deployment', () => 
   const atlas = config.endpoints.find((endpoint) => endpoint.id === 'atlas');
   assert.equal(atlas.templateRef, null);
   assert.equal(atlas.templateRelease, null);
+  assert.deepEqual(atlas.blockedTemplateRefs, ['36d04c8b7919d209e7a0c5304f288b2b9f4896db']);
 
   const env = {
     ...process.env,
@@ -182,6 +184,20 @@ test('Atlas placeholder pin is unavailable and cannot enable deployment', () => 
   ], { cwd: process.cwd(), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.match(stdout, /"atlas": null/);
   assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /deployment-ready=false/);
+});
+
+test('the resolver rejects the known Atlas placeholder directly', () => {
+  const env = {
+    ...process.env,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    ATLAS_TEMPLATE_REF_INPUT: '36d04c8b7919d209e7a0c5304f288b2b9f4896db',
+    BRIEF_TEMPLATE_REF_INPUT: '',
+    FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+  };
+
+  assert.throws(() => execFileSync(process.execPath, [
+    path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+  ], { cwd: process.cwd(), env, stdio: 'pipe' }), /known placeholder\/scaffold/);
 });
 
 test('deployment provenance script executes from the host workspace', () => {
@@ -216,4 +232,34 @@ test('deployment provenance script executes from the host workspace', () => {
   const prWorkflow = fs.readFileSync('.github/workflows/showcase-build-check.yml', 'utf8').replace(/\r\n/g, '\n');
   assert.match(prWorkflow, /- name: Execute deployment provenance serializer/);
   assert.match(prWorkflow, /node \.github\/scripts\/write-deployment-provenance\.cjs/);
+});
+
+test('live verifier checks roots, deep links, and deployment provenance', async () => {
+  const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
+  const requested = [];
+  const mockFetch = async (url) => {
+    requested.push(url);
+    if (url.endsWith('/deployment.json')) {
+      const slug = url.includes('/atlas/') ? 'atlas' : url.includes('/brief/') ? 'brief' : 'field-guide';
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          endpoint: slug,
+          templateRepository: 'anokye-labs/kbexplorer-template',
+          templateRef: 'v9.9.9',
+          templateCommit: '0123456789abcdef0123456789abcdef01234567',
+          hostCommit: 'fedcba9876543210fedcba9876543210fedcba98'
+        })
+      };
+    }
+    return { ok: true, status: 200 };
+  };
+
+  await verifyLiveShowcase('https://example.test/kbexplorer/', config, mockFetch);
+  assert.ok(requested.includes('https://example.test/kbexplorer/'));
+  for (const endpoint of config.endpoints) {
+    assert.ok(requested.includes(`https://example.test/kbexplorer/${endpoint.slug}/`));
+    assert.ok(requested.includes(`https://example.test/kbexplorer/${endpoint.slug}/__deployment_deep_link_probe__`));
+  }
 });

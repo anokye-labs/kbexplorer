@@ -211,3 +211,7 @@ jobs:
           path: published
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify live endpoint roots, deep links, and provenance
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node .github/scripts/verify-live-showcase.cjs --base-url "$PAGE_URL"
