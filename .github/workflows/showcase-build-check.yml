@@ -139,7 +139,7 @@ jobs:
           printf '<!doctype html><html><body>Brief fixture</body></html>' > ".kbx/$PACKAGE_DIR/dist/index.html"
           node .github/scripts/write-deployment-provenance.cjs \
             ".kbx/$PACKAGE_DIR/dist" "brief" "anokye-labs/kbexplorer-template" "v9.9.9" "$TEMPLATE_COMMIT" "$HOST_COMMIT"
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('.kbx/'+process.env.PACKAGE_DIR+'/dist/deployment.json','utf8')); if(p.endpoint!=='brief'||p.templateRef!=='v9.9.9') process.exit(1)"
+          node -e "const fs=require('fs'); const crypto=require('crypto'); const dir='.kbx/'+process.env.PACKAGE_DIR+'/dist/'; const p=JSON.parse(fs.readFileSync(dir+'deployment.json','utf8')); const hash=crypto.createHash('sha256').update(fs.readFileSync(dir+'index.html')).digest('hex'); if(p.endpoint!=='brief'||p.templateRef!=='v9.9.9'||p.indexSha256!==hash) process.exit(1)"
       - name: Create explicit endpoint fixtures
         shell: bash
         run: |
