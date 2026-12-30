@@ -14,7 +14,6 @@ on:
 
 env:
   TEMPLATE_REPO: anokye-labs/kbexplorer-template
-  TEMPLATE_REF: v0.4.2
 
 permissions:
   contents: read
@@ -26,10 +25,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  showcase-build:
-    name: showcase-build
+  resolve-pins:
+    name: resolve-pins
     runs-on: ubuntu-latest
+    outputs:
+      atlas-ref: ${{ steps.resolve.outputs.atlas-ref }}
+      brief-ref: ${{ steps.resolve.outputs.brief-ref }}
+      field-guide-ref: ${{ steps.resolve.outputs.field-guide-ref }}
     steps:
+      - uses: actions/checkout@v7
+      - id: resolve
+        env:
+          ATLAS_TEMPLATE_REF_INPUT: ''
+          BRIEF_TEMPLATE_REF_INPUT: ''
+          FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/resolve-showcase-pins.cjs
+
+  showcase-build-matrix:
+    name: showcase-build-matrix
+    needs: resolve-pins
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: atlas
+            ref: ${{ needs.resolve-pins.outputs.atlas-ref }}
+            base-path: /kbexplorer/atlas/
+            workspace: "@anokye-labs/kbexplorer-template-atlas"
+            package-dir: packages/template-atlas
+          - id: brief
+            ref: ${{ needs.resolve-pins.outputs.brief-ref }}
+            base-path: /kbexplorer/brief/
+            workspace: "@anokye-labs/kbexplorer-template-brief"
+            package-dir: packages/template-brief
+          - id: field-guide
+            ref: ${{ needs.resolve-pins.outputs.field-guide-ref }}
+            base-path: /kbexplorer/field-guide/
+            workspace: "@anokye-labs/kbexplorer-template-field-guide"
+            package-dir: packages/template-field-guide
+    steps:
+      - name: Report upstream release blockers
+        if: matrix.ref == ''
+        run: |
+          echo "::notice::${{ matrix.id }} is not ready for showcase deployment: no immutable release ref is configured."
       # This (showcase) repo is the content HOST: its `content/` is rendered as the
       # knowledge base. The CLI finds the template in the host's .kbx directory.
       # Checks out the PR's head commit (default ref for pull_request events).
@@ -39,24 +79,28 @@ jobs:
           path: host
 
       - name: Check out template (pinned)
+        if: matrix.ref != ''
         uses: actions/checkout@v7
         with:
           repository: ${{ env.TEMPLATE_REPO }}
-          ref: ${{ env.TEMPLATE_REF }}
+          ref: ${{ matrix.ref }}
           path: host/.kbx
 
       - uses: actions/setup-node@v4
+        if: matrix.ref != ''
         with:
           node-version: 24.22.1
           cache: npm
           cache-dependency-path: host/.kbx/package-lock.json
 
       - name: Install dependencies
+        if: matrix.ref != ''
         working-directory: host/.kbx
         run: npm ci
 
       # Bake host content and GitHub data into the template's manifest.
       - name: Generate manifest
+        if: matrix.ref != ''
         working-directory: host
         run: ./.kbx/node_modules/.bin/kbx manifest --augment anokye-labs/kbexplorer
         env:
@@ -64,14 +108,65 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Build
+        if: matrix.ref != ''
         working-directory: host/.kbx
-        run: npx vite build
+        run: npm run build --workspace "${{ matrix.workspace }}" -- --base "$VITE_BASE_PATH"
         env:
           VITE_KB_LOCAL: 'true'
           VITE_KB_SKIP_REGEN: '1'
-          VITE_BASE_PATH: /kbexplorer/
+          VITE_BASE_PATH: ${{ matrix.base-path }}
           GH_TOKEN: ${{ github.token }}
 
       - name: Copy index.html to 404.html for SPA routing
-        working-directory: host/.kbx
+        if: matrix.ref != ''
+        working-directory: host/.kbx/${{ matrix.package-dir }}
         run: cp dist/index.html dist/404.html
+
+  assembly-check:
+    name: assembly-and-routing
+    needs: resolve-pins
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Execute deployment provenance serializer
+        shell: bash
+        env:
+          PACKAGE_DIR: packages/template-brief
+          TEMPLATE_COMMIT: 0123456789abcdef0123456789abcdef01234567
+          HOST_COMMIT: fedcba9876543210fedcba9876543210fedcba98
+        run: |
+          mkdir -p ".kbx/$PACKAGE_DIR/dist"
+          node .github/scripts/write-deployment-provenance.cjs \
+            ".kbx/$PACKAGE_DIR/dist" "brief" "anokye-labs/kbexplorer-template" "v9.9.9" "$TEMPLATE_COMMIT" "$HOST_COMMIT"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('.kbx/'+process.env.PACKAGE_DIR+'/dist/deployment.json','utf8')); if(p.endpoint!=='brief'||p.templateRef!=='v9.9.9') process.exit(1)"
+      - name: Create explicit endpoint fixtures
+        shell: bash
+        run: |
+          mkdir -p fixtures/atlas
+          printf '<!doctype html><html><body>Atlas fixture</body></html>' > fixtures/atlas/index.html
+          printf '<!doctype html><html><body>Atlas fixture</body></html>' > fixtures/atlas/404.html
+      - name: Assemble available and unavailable endpoints
+        run: node .github/scripts/assemble-showcase.cjs fixtures published
+      - name: Verify routes and root fallback
+        run: node .github/scripts/verify-showcase.cjs --root published
+      - name: Run focused routing regression tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node --test .github/scripts/test-showcase-routing.cjs
+
+  showcase-build:
+    name: showcase-build
+    needs: [showcase-build-matrix, assembly-check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every showcase check
+        env:
+          MATRIX_RESULT: ${{ needs.showcase-build-matrix.result }}
+          ASSEMBLY_RESULT: ${{ needs.assembly-check.result }}
+        shell: bash
+        run: |
+          if [ "$MATRIX_RESULT" != "success" ] || [ "$ASSEMBLY_RESULT" != "success" ]; then
+            echo "Required showcase checks failed: matrix=$MATRIX_RESULT assembly=$ASSEMBLY_RESULT"
+            exit 1
+          fi

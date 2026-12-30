@@ -1,22 +1,27 @@
 name: showcase
 
-# Builds the kbexplorer-template SPA (pinned to a release tag) in self-contained
-# local mode and deploys it to GitHub Pages as the docs repo's live showcase:
-#   https://anokye-labs.github.io/kbexplorer/
-#
-# This repo holds no application code (see AGENTS.md). The template is cloned and
-# built in CI only — nothing from it is committed here. Local mode bakes a manifest
-# at build time, so the deployed bundle needs no runtime GitHub token or API calls.
-#
-# Not a required status check: it never gates PRs / auto-merge. It deploys after a
-# merge to main, on demand, or on a daily schedule. NOTE: agent auto-merges are made
-# with GITHUB_TOKEN, which does not emit a `push` event (anti-recursion), so the very
-# first publish after a bot merge comes from `workflow_dispatch` or the daily `schedule`.
+# Builds the three kbexplorer-template experiences at independently pinned Pages
+# endpoints. This workflow never deploys until all three immutable template refs
+# are supplied. Rerunning it with only one ref changed rolls back that endpoint
+# while the other two retain their own refs.
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      atlas_template_ref:
+        description: Immutable Template ref for /atlas
+        required: false
+        type: string
+      brief_template_ref:
+        description: Immutable Template ref for /brief
+        required: false
+        type: string
+      field_guide_template_ref:
+        description: Immutable Template ref for /field-guide
+        required: false
+        type: string
   # Daily rebuild keeps the baked, repo-aware content (issues / PRs) reasonably fresh
   # at the pinned template tag, and backstops bot merges that emit no `push` event.
   schedule:
@@ -26,7 +31,6 @@ on:
 # template release ships (the template advises host repos to pin to a tag, not main).
 env:
   TEMPLATE_REPO: anokye-labs/kbexplorer-template
-  TEMPLATE_REF: v0.4.2
 
 permissions:
   contents: read
@@ -41,36 +45,91 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  validate-pins:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      atlas-ref: ${{ steps.resolve.outputs.atlas-ref }}
+      brief-ref: ${{ steps.resolve.outputs.brief-ref }}
+      field-guide-ref: ${{ steps.resolve.outputs.field-guide-ref }}
+      deployment-ready: ${{ steps.resolve.outputs.deployment-ready }}
     steps:
-      # This (showcase) repo is the content HOST: its `content/` is rendered as the
-      # knowledge base. The CLI finds the template in the host's .kbx directory.
+      - uses: actions/checkout@v7
+      - id: resolve
+        env:
+          ATLAS_TEMPLATE_REF_INPUT: ${{ inputs.atlas_template_ref }}
+          BRIEF_TEMPLATE_REF_INPUT: ${{ inputs.brief_template_ref }}
+          FIELD_GUIDE_TEMPLATE_REF_INPUT: ${{ inputs.field_guide_template_ref }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: node .github/scripts/resolve-showcase-pins.cjs
+      - name: Preserve current Pages deployment for incomplete automatic runs
+        if: github.event_name != 'workflow_dispatch' && steps.resolve.outputs.deployment-ready != 'true'
+        run: |
+          echo "No deployment will replace the current Pages artifact because an endpoint pin is unavailable." >> "$GITHUB_STEP_SUMMARY"
+          echo "This automatic run is intentionally completing without publishing placeholders or a partial artifact." >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: validate-pins
+    if: github.ref == 'refs/heads/main' && needs.validate-pins.outputs.deployment-ready == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: atlas
+            ref: ${{ needs.validate-pins.outputs.atlas-ref }}
+            base-path: /kbexplorer/atlas/
+            workspace: "@anokye-labs/kbexplorer-template-atlas"
+            package-dir: packages/template-atlas
+          - id: brief
+            ref: ${{ needs.validate-pins.outputs.brief-ref }}
+            base-path: /kbexplorer/brief/
+            workspace: "@anokye-labs/kbexplorer-template-brief"
+            package-dir: packages/template-brief
+          - id: field-guide
+            ref: ${{ needs.validate-pins.outputs.field-guide-ref }}
+            base-path: /kbexplorer/field-guide/
+            workspace: "@anokye-labs/kbexplorer-template-field-guide"
+            package-dir: packages/template-field-guide
+    steps:
       - name: Check out showcase host content
+        if: matrix.ref != ''
         uses: actions/checkout@v7
         with:
           path: host
 
-      - name: Check out template (pinned)
+      - name: Check out template endpoint (immutable)
+        if: matrix.ref != ''
         uses: actions/checkout@v7
         with:
           repository: ${{ env.TEMPLATE_REPO }}
-          ref: ${{ env.TEMPLATE_REF }}
+          ref: ${{ matrix.ref }}
           path: host/.kbx
 
+      - name: Resolve template commit
+        if: matrix.ref != ''
+        id: template
+        working-directory: host/.kbx
+        shell: bash
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
+        if: matrix.ref != ''
         with:
           node-version: 24.22.1
           cache: npm
           cache-dependency-path: host/.kbx/package-lock.json
 
       - name: Install dependencies
+        if: matrix.ref != ''
         working-directory: host/.kbx
         run: npm ci
 
       # Bake host content and GitHub data into the template's manifest.
       - name: Generate manifest
+        if: matrix.ref != ''
         working-directory: host
         run: ./.kbx/node_modules/.bin/kbx manifest --augment anokye-labs/kbexplorer
         env:
@@ -78,29 +137,77 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Build
+        if: matrix.ref != ''
         working-directory: host/.kbx
-        run: npx vite build
+        run: npm run build --workspace "${{ matrix.workspace }}" -- --base "$VITE_BASE_PATH"
         env:
           VITE_KB_LOCAL: 'true'
           VITE_KB_SKIP_REGEN: '1'
-          VITE_BASE_PATH: /kbexplorer/
+          VITE_BASE_PATH: ${{ matrix.base-path }}
           GH_TOKEN: ${{ github.token }}
 
       - name: Copy index.html to 404.html for SPA routing
-        working-directory: host/.kbx
+        if: matrix.ref != ''
+        working-directory: host/.kbx/${{ matrix.package-dir }}
         run: cp dist/index.html dist/404.html
 
-      - uses: actions/upload-pages-artifact@v5
+      - name: Record immutable deployment provenance
+        if: matrix.ref != ''
+        working-directory: host
+        shell: bash
+        env:
+          ENDPOINT: ${{ matrix.id }}
+          TEMPLATE_REF: ${{ matrix.ref }}
+          TEMPLATE_COMMIT: ${{ steps.template.outputs.commit }}
+          PACKAGE_DIR: ${{ matrix.package-dir }}
+        run: |
+          node .github/scripts/write-deployment-provenance.cjs \
+            ".kbx/$PACKAGE_DIR/dist" "$ENDPOINT" "$TEMPLATE_REPO" "$TEMPLATE_REF" "$TEMPLATE_COMMIT" "$GITHUB_SHA"
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.ref != ''
         with:
-          path: host/.kbx/dist
+          name: showcase-${{ matrix.id }}
+          path: host/.kbx/${{ matrix.package-dir }}/dist
+          if-no-files-found: error
 
   deploy:
-    needs: build
-    if: github.ref == 'refs/heads/main'
+    needs: [validate-pins, build]
+    if: github.ref == 'refs/heads/main' && needs.validate-pins.outputs.deployment-ready == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+      - name: Download endpoint artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: showcase-atlas
+          path: staging/atlas
+      - name: Download briefing artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: showcase-brief
+          path: staging/brief
+      - name: Download field guide artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: showcase-field-guide
+          path: staging/field-guide
+      - name: Verify every endpoint artifact exists
+        shell: bash
+        run: |
+          for route in atlas brief field-guide; do
+            test -f "staging/$route/index.html"
+            test -f "staging/$route/404.html"
+          done
+      - name: Assemble endpoint routes
+        run: node .github/scripts/assemble-showcase.cjs staging published
+      - name: Verify routes and fallback documents
+        run: node .github/scripts/verify-showcase.cjs --root published
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: published
       - id: deployment
         uses: actions/deploy-pages@v4

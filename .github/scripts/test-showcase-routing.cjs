@@ -1,0 +1,219 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+test('assemblies preserve the Atlas pin and safely represent unavailable endpoints', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-showcase-'));
+  const staging = path.join(temp, 'staging');
+  const output = path.join(temp, 'published');
+  fs.mkdirSync(path.join(staging, 'atlas'), { recursive: true });
+  fs.writeFileSync(path.join(staging, 'atlas', 'index.html'), '<!doctype html><html><head></head><body>Atlas</body></html>');
+  fs.writeFileSync(path.join(staging, 'atlas', '404.html'), '<!doctype html><html><body>Atlas fallback</body></html>');
+
+  execFileSync(process.execPath, [
+    path.resolve('.github/scripts/assemble-showcase.cjs'),
+    staging,
+    output
+  ], { cwd: process.cwd(), stdio: 'pipe' });
+
+  assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), /href="\/kbexplorer\/atlas\/"/);
+  assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), /href="\/kbexplorer\/brief\/"/);
+  assert.match(fs.readFileSync(path.join(output, 'brief', 'index.html'), 'utf8'), /data-kbx-unavailable="true"/);
+  assert.match(fs.readFileSync(path.join(output, 'field-guide', 'index.html'), 'utf8'), /data-kbx-unavailable="true"/);
+
+  const fallback = fs.readFileSync(path.join(output, '404.html'), 'utf8');
+  assert.match(fallback, /atlas\|brief\|field-guide/);
+  assert.match(fallback, /fetch\('/);
+  assert.match(fallback, /<base href=/);
+
+  execFileSync(process.execPath, [
+    path.resolve('.github/scripts/verify-showcase.cjs'),
+    '--root',
+    output
+  ], { cwd: process.cwd(), stdio: 'pipe' });
+
+  fs.rmSync(temp, { recursive: true, force: true });
+});
+
+test('the pin resolver rejects moving branch names', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-moving-ref-'));
+  fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+    templateRepository: 'anokye-labs/kbexplorer-template',
+    endpoints: [
+      { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: null },
+      { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: null },
+      { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: null }
+    ]
+  }));
+  const env = {
+    ...process.env,
+    ATLAS_TEMPLATE_REF_INPUT: 'main',
+    BRIEF_TEMPLATE_REF_INPUT: '',
+    FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+  };
+
+  assert.throws(() => execFileSync(process.execPath, [
+    path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+  ], { cwd: temp, env, stdio: 'pipe' }), /moving or not immutable/);
+  fs.rmSync(temp, { recursive: true, force: true });
+});
+
+test('push and schedule incomplete pins preserve the existing deployment', () => {
+  for (const eventName of ['push', 'schedule']) {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-pins-'));
+    fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+      templateRepository: 'anokye-labs/kbexplorer-template',
+      endpoints: [
+        { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: null },
+        { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: null },
+        { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: null }
+      ]
+    }));
+    const outputFile = path.join(temp, 'output.txt');
+    const env = {
+      ...process.env,
+      GITHUB_EVENT_NAME: eventName,
+      GITHUB_OUTPUT: outputFile,
+      ATLAS_TEMPLATE_REF_INPUT: '',
+      BRIEF_TEMPLATE_REF_INPUT: '',
+      FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+    };
+
+    const stdout = execFileSync(process.execPath, [
+      path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+    ], { cwd: temp, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.match(stdout, /"brief": null/);
+    assert.match(fs.readFileSync(outputFile, 'utf8'), /deployment-ready=false/);
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('workflow_dispatch with incomplete pins is rejected', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-dispatch-'));
+  fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+    templateRepository: 'anokye-labs/kbexplorer-template',
+    endpoints: [
+      { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: null },
+      { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: null },
+      { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: null }
+    ]
+  }));
+  const env = {
+    ...process.env,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    ATLAS_TEMPLATE_REF_INPUT: '',
+    BRIEF_TEMPLATE_REF_INPUT: '',
+    FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+  };
+
+  assert.throws(() => execFileSync(process.execPath, [
+    path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+  ], { cwd: temp, env, stdio: 'pipe' }), /missing immutable refs/);
+  fs.rmSync(temp, { recursive: true, force: true });
+});
+
+test('deployment never proceeds after missing endpoint artifacts', () => {
+  const workflow = fs.readFileSync('.github/workflows/showcase.yml', 'utf8');
+  assert.doesNotMatch(workflow, /continue-on-error\s*:\s*true/);
+  assert.match(workflow, /needs\.validate-pins\.outputs\.deployment-ready == 'true'/);
+  assert.match(workflow, /test -f "staging\/\$route\/index\.html"/);
+  assert.match(workflow, /test -f "staging\/\$route\/404\.html"/);
+});
+
+test('PR workflow exposes an exact aggregate showcase-build check', () => {
+  const workflow = fs.readFileSync('.github/workflows/showcase-build-check.yml', 'utf8').replace(/\r\n/g, '\n');
+  assert.match(workflow, /\n  showcase-build:\n    name: showcase-build\n/);
+  assert.match(workflow, /needs: \[showcase-build-matrix, assembly-check\]/);
+  assert.match(workflow, /if: always\(\)/);
+  assert.match(workflow, /MATRIX_RESULT: \$\{\{ needs\.showcase-build-matrix\.result \}\}/);
+  assert.match(workflow, /ASSEMBLY_RESULT: \$\{\{ needs\.assembly-check\.result \}\}/);
+  assert.match(workflow, /exit 1/);
+});
+
+test('each endpoint maps to its own upstream workspace and dist', () => {
+  const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
+  const expected = {
+    atlas: ['@anokye-labs/kbexplorer-template-atlas', 'packages/template-atlas'],
+    brief: ['@anokye-labs/kbexplorer-template-brief', 'packages/template-brief'],
+    'field-guide': ['@anokye-labs/kbexplorer-template-field-guide', 'packages/template-field-guide']
+  };
+
+  for (const endpoint of config.endpoints) {
+    assert.deepEqual(
+      [endpoint.workspace, endpoint.packageDir],
+      expected[endpoint.id]
+    );
+  }
+
+  for (const file of [
+    '.github/workflows/showcase.yml',
+    '.github/workflows/showcase-build-check.yml'
+  ]) {
+    const workflow = fs.readFileSync(file, 'utf8');
+    assert.match(workflow, /npm run build --workspace "\$\{\{ matrix\.workspace \}\}" -- --base "\$VITE_BASE_PATH"/);
+    assert.match(workflow, /VITE_BASE_PATH: \$\{\{ matrix\.base-path \}\}/);
+    assert.match(workflow, /@anokye-labs\/kbexplorer-template-brief/);
+    assert.match(workflow, /@anokye-labs\/kbexplorer-template-field-guide/);
+  }
+});
+
+test('Atlas placeholder pin is unavailable and cannot enable deployment', () => {
+  const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
+  const atlas = config.endpoints.find((endpoint) => endpoint.id === 'atlas');
+  assert.equal(atlas.templateRef, null);
+  assert.equal(atlas.templateRelease, null);
+
+  const env = {
+    ...process.env,
+    GITHUB_EVENT_NAME: 'push',
+    GITHUB_OUTPUT: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-atlas-')), 'output.txt'),
+    ATLAS_TEMPLATE_REF_INPUT: '',
+    BRIEF_TEMPLATE_REF_INPUT: '',
+    FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+  };
+
+  const stdout = execFileSync(process.execPath, [
+    path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+  ], { cwd: process.cwd(), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.match(stdout, /"atlas": null/);
+  assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /deployment-ready=false/);
+});
+
+test('deployment provenance script executes from the host workspace', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-provenance-'));
+  const dist = path.join(temp, 'packages', 'template-brief', 'dist');
+  fs.mkdirSync(dist, { recursive: true });
+
+  execFileSync(process.execPath, [
+    path.resolve('.github/scripts/write-deployment-provenance.cjs'),
+    dist,
+    'brief',
+    'anokye-labs/kbexplorer-template',
+    'v9.9.9',
+    '0123456789abcdef0123456789abcdef01234567',
+    'fedcba9876543210fedcba9876543210fedcba98'
+  ], { cwd: process.cwd(), stdio: 'pipe' });
+
+  const provenance = JSON.parse(fs.readFileSync(path.join(dist, 'deployment.json'), 'utf8'));
+  assert.equal(provenance.endpoint, 'brief');
+  assert.equal(provenance.templateRef, 'v9.9.9');
+  assert.equal(provenance.templateCommit, '0123456789abcdef0123456789abcdef01234567');
+  assert.equal(provenance.hostCommit, 'fedcba9876543210fedcba9876543210fedcba98');
+
+  fs.rmSync(temp, { recursive: true, force: true });
+
+  const workflow = fs.readFileSync('.github/workflows/showcase.yml', 'utf8').replace(/\r\n/g, '\n');
+  assert.match(workflow, /working-directory: host\n        shell: bash/);
+  assert.match(workflow, /write-deployment-provenance\.cjs/);
+  assert.match(workflow, /PACKAGE_DIR: \$\{\{ matrix\.package-dir \}\}/);
+  assert.match(workflow, /"\.kbx\/\$PACKAGE_DIR\/dist"/);
+
+  const prWorkflow = fs.readFileSync('.github/workflows/showcase-build-check.yml', 'utf8').replace(/\r\n/g, '\n');
+  assert.match(prWorkflow, /- name: Execute deployment provenance serializer/);
+  assert.match(prWorkflow, /node \.github\/scripts\/write-deployment-provenance\.cjs/);
+});

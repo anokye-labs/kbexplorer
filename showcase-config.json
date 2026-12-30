@@ -1,0 +1,30 @@
+{
+  "templateRepository": "anokye-labs/kbexplorer-template",
+  "endpoints": [
+    {
+      "id": "atlas",
+      "slug": "atlas",
+      "name": "Repository Atlas",
+      "templateRef": null,
+      "templateRelease": null,
+      "workspace": "@anokye-labs/kbexplorer-template-atlas",
+      "packageDir": "packages/template-atlas"
+    },
+    {
+      "id": "brief",
+      "slug": "brief",
+      "name": "Execution Briefing",
+      "templateRef": null,
+      "workspace": "@anokye-labs/kbexplorer-template-brief",
+      "packageDir": "packages/template-brief"
+    },
+    {
+      "id": "field-guide",
+      "slug": "field-guide",
+      "name": "Guided Field Guide",
+      "templateRef": null,
+      "workspace": "@anokye-labs/kbexplorer-template-field-guide",
+      "packageDir": "packages/template-field-guide"
+    }
+  ]
+}
