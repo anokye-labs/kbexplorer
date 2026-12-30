@@ -139,14 +139,14 @@ jobs:
 
   showcase-build:
     name: showcase-build
-    needs: [showcase-build-matrix, assembly-and-routing]
+    needs: [showcase-build-matrix, assembly-check]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require every showcase check
         env:
           MATRIX_RESULT: ${{ needs.showcase-build-matrix.result }}
-          ASSEMBLY_RESULT: ${{ needs.assembly-and-routing.result }}
+          ASSEMBLY_RESULT: ${{ needs.assembly-check.result }}
         shell: bash
         run: |
           if [ "$MATRIX_RESULT" != "success" ] || [ "$ASSEMBLY_RESULT" != "success" ]; then
