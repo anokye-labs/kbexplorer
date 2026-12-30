@@ -133,4 +133,6 @@ jobs:
       - name: Verify routes and root fallback
         run: node .github/scripts/verify-showcase.cjs --root published
       - name: Run focused routing regression tests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node --test .github/scripts/test-showcase-routing.cjs
