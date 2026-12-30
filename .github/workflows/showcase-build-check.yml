@@ -39,6 +39,7 @@ jobs:
           ATLAS_TEMPLATE_REF_INPUT: ''
           BRIEF_TEMPLATE_REF_INPUT: ''
           FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+          GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/resolve-showcase-pins.cjs
 
   showcase-build:

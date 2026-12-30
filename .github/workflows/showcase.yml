@@ -59,6 +59,7 @@ jobs:
           ATLAS_TEMPLATE_REF_INPUT: ${{ inputs.atlas_template_ref }}
           BRIEF_TEMPLATE_REF_INPUT: ${{ inputs.brief_template_ref }}
           FIELD_GUIDE_TEMPLATE_REF_INPUT: ${{ inputs.field_guide_template_ref }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: node .github/scripts/resolve-showcase-pins.cjs
       - name: Refuse deployment with incomplete upstream pins
