@@ -110,7 +110,7 @@ jobs:
       - name: Build
         if: matrix.ref != ''
         working-directory: host/.kbx
-        run: npm run build --workspace "${{ matrix.workspace }}"
+        run: npm run build --workspace "${{ matrix.workspace }}" -- --base "$VITE_BASE_PATH"
         env:
           VITE_KB_LOCAL: 'true'
           VITE_KB_SKIP_REGEN: '1'

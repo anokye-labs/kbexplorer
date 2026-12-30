@@ -155,7 +155,8 @@ test('each endpoint maps to its own upstream workspace and dist', () => {
     '.github/workflows/showcase-build-check.yml'
   ]) {
     const workflow = fs.readFileSync(file, 'utf8');
-    assert.match(workflow, /npm run build --workspace "\$\{\{ matrix\.workspace \}\}"/);
+    assert.match(workflow, /npm run build --workspace "\$\{\{ matrix\.workspace \}\}" -- --base "\$VITE_BASE_PATH"/);
+    assert.match(workflow, /VITE_BASE_PATH: \$\{\{ matrix\.base-path \}\}/);
     assert.match(workflow, /@anokye-labs\/kbexplorer-template-brief/);
     assert.match(workflow, /@anokye-labs\/kbexplorer-template-field-guide/);
   }
