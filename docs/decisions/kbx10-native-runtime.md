@@ -2,8 +2,9 @@
 
 **Status: Proposed selection; issue #141 remains open and incomplete.** Its
 definition of done requires an accepted ADR and an executable spike on
-representative hardware. This proposal and local smoke tests satisfy neither
-condition. Final acceptance is gated on stakeholder confirmation of the exact
+representative hardware. An integrated spike now runs in Windows Sandbox on a
+development workstation, which is not representative hardware, so neither
+condition is met. Final acceptance is gated on stakeholder confirmation of the exact
 reference device, OS build, and input devices.
 The product brief was approved on 2026-12-29; it did not approve a runtime or toolkit.
 This record chooses a first implementation direction without claiming that the
@@ -41,7 +42,7 @@ ownership unresolved.
   as the primary UI.
 - **Engine runtime:** run a pinned, supported Node.js LTS sidecar containing the
   published `@anokye-labs/kbexplorer-engine` package. The package is published
-  as v0.2.1 and declares Node `>=22.12`; the current Node 26 LTS line satisfies
+  as v0.2.2 and declares Node `>=22.12`; the current Node 26 LTS line satisfies
   that declared range. Package the current patched Node runtime and Engine
   dependency tree with the app, and verify that exact combination before
   release.
@@ -116,7 +117,7 @@ flowchart LR
 
 | Candidate | Assessment against this brief |
 |---|---|
-| **WinUI 3 / .NET** | Selected for the Windows-only first target: Microsoft recommends it for new Windows desktop apps; XAML documents directional/gamepad/remote focus behavior, and Windows UIA provides the accessibility and automation surface. The local spike confirmed that WinUI UIA and XAML diagnostics can inspect a running app. |
+| **WinUI 3 / .NET** | Selected for the Windows-only first target: Microsoft recommends it for new Windows desktop apps; XAML documents directional/gamepad/remote focus behavior, and Windows UIA provides the accessibility and automation surface. The integrated spike confirmed that UI Automation can read the running app; an earlier smoke test also inspected its XAML tree. |
 | **Avalonia UI** | Strong cross-platform .NET alternative with Windows accessibility support, but cross-platform delivery is not an approved requirement and its custom-rendered controls and controller-input support add validation work. Revisit if a second OS becomes a launch requirement. |
 | **Qt Quick** | Strong custom-rendered, cross-platform option; QML's JavaScript is not Node.js, so it does not remove the Engine process boundary. Toolkit/module licensing and another runtime/toolchain are additional decisions without an offsetting need in the approved Windows-first baseline. |
 | **Flutter desktop** | Cross-platform and custom-rendered, but introduces Dart and requires separate proof of Windows automation/accessibility behavior. No cross-platform requirement currently offsets that integration cost. |
@@ -141,51 +142,120 @@ and [JSON-RPC 2.0](https://www.jsonrpc.org/specification).
 
 ## Executable spike and evidence
 
-The repository is documentation/showcase-only, so the spike was generated and
-built under the system temporary directory rather than adding application code
-here. Using WinApp CLI 0.9.0, a stock WinUI NavigationView app targeting
-`net10.0-windows10.0.26100.0` / x64 was built with .NET SDK 10.0.401, launched
-with package identity, and packaged as a signed 31.2 MB test MSIX. `winapp ui
-inspect` exposed native UIA roles/names and `winapp ui invoke About` navigated
-the app. `winapp devtools inspect` exposed the XAML tree and source locations.
-Separately, Node 26.3 imported the published Engine package v0.2.1; a
-PowerShell/.NET parent sent a newline-framed JSON-RPC request to a Node child
-process, and the child's `getNode` query returned the fixture node over stdout.
+An earlier smoke test checked the toolchain, UI Automation and the Engine import
+separately. A throwaway integrated spike now replaces it: one signed x64 MSIX
+(147 MB) holding a WinUI 3 app on Windows App SDK 2.7.2, Node 26.3.0, a small
+JSON-RPC host around the published Engine v0.2.2, and two knowledge sets: a
+generated fixture of exactly 10,000 nodes and 50,000 relationships, and
+kbexplorer's own public content (578 nodes, 1,226 relationships). This repository holds no
+application code, so the spike, its scripts and the recorded runs are in
+[anokye-labs/kbx-10#1](https://github.com/anokye-labs/kbx-10/pull/1). Its host adapter is a test
+harness, not a proposed public contract, and a release needs the current patched
+Node, not 26.3.0.
 
-As a later local integration smoke, a temporary WinUI app targeting
-`net10.0-windows10.0.26100.0` / x64 started Engine 0.2.5 in a persistent Node
-child process. The Node host loaded the local kbexplorer repository into
-`56` nodes and `57` edges and emitted a readiness event containing those counts.
-`winapp ui` invoked the native `QueryEngine` control through UI Automation;
-the UI displayed `Engine query completed: readme | README`. Process inspection
-confirmed the Node child was a direct child of the WinUI process. A signed
-local Debug MSIX for this temporary app was produced at `65,611,407` bytes.
+A script installs the package in a fresh, offline Windows Sandbox, sends real
+key events, reads the app through UI Automation and a test-only state file, takes
+screenshots, and removes the Sandbox. The test certificate is trusted only inside
+the Sandbox. On 2026-12-29 the current code passed all 31 main checks on the
+fixture, in two runs, and all 21 checks on the public content. The checks cover
+behavior only. Times are recorded beside them and never decide a pass, so passing
+does not mean that any product gate below was met. The host adapter has its own
+19 tests, outside those totals: 17 pass, and 2 are expected failures for the two
+Engine issues described below. The app:
 
-This integration exercises the native process boundary and UIA on the current
+- installs and runs with no network and no Node on the machine, and loads no
+  browser module;
+- keyboard only: move, open, follow a relationship, go back to the same place, add
+  ideas;
+- replaces a crashed Engine in 3.0 to 4.2 s, without interrupting someone who is
+  typing;
+- replaces a stuck Engine in 8.0 to 8.7 s. The app waits 5 s for a reply before it
+  treats the Engine as stuck, and the rest is restart and reload. That 5 s is the
+  spike's own setting, not an approved limit on recovery time;
+- after a forced stop, leaves no Engine process and restores every idea, the
+  half-typed one and the place in 4.0 to 5.4 s. The check waits for an autosave
+  first, so up to 4 s of newer typing could still be lost;
+- keeps a copy of every unreadable draft, never saves over one that it could not
+  copy, and says so on screen.
+
+The ranges above and in the gates table cover all runs so far, including earlier
+versions of the spike, unless they say otherwise.
+
+**What this does not show.** The host was a Ryzen 9 5950X with an RTX 5090, far
+faster than a mini-PC. The Sandbox used a remote display at 3050x1668, not 1080p.
+Physical devices, viewing distance, contrast, a screen reader, pointer or remote
+input, suspend and resume, update and rollback, long sessions and participants
+were not tested.
+
+**How it compares with the web explorer.** The spike now has a native map with
+icons, names, topic colors and typed relationship lines, and a native reading view
+with formatted text and links. [Screenshots](https://github.com/anokye-labs/kbx-10/tree/main/spikes/141-native-runtime#what-it-looks-like)
+are in the spike. This shows that native controls can draw a readable map and a
+formatted page from the same content. It does not show parity, and no user has
+compared them. The spike has no search screen, cards, filters, zoom, themes,
+pictures or diagrams, and it does not load issues, pull requests, people or
+Wikipedia pages. Each web screen has to be rebuilt, not reused.
+
+What the spike taught us:
+
+- **View rebuilds are the main performance risk.** Rebuilding a 500-item view
+  first caused a stall over 100 ms on every return, up to 514 ms, on this fast
+  machine. Reusing the shapes cut the longest frame while navigating to 55 ms. The
+  richer map raised it again, to between 97 and 159 ms over twelve runs.
+- **Following a relationship is inside its 100 ms limit only with almost no room.**
+  Seven runs took 78 to 187 ms at p95, and three were over. The Engine typically
+  used about 23 ms of each step, because `subgraph()` reads the whole graph on
+  every call ([engine#97](https://github.com/anokye-labs/kbexplorer-engine/issues/97)).
+  With an index built once in the spike's host, five runs took 50 to 72 ms to a
+  small topic. Topics with 89 and 500 items took 90 to 99 ms. Two of the slow runs
+  are not fully explained, and the host is a shared desktop with other programs
+  running.
+- **500 items are unlikely to fit a 36 px label each at 1080p.** This is reasoning,
+  because nothing ran at 1080p. The spike draws up to 40
+  items in full, as the web version does, and the rest as dots. A scrolling list
+  carries the words. Map names are 24 px and appear only where they fit, so they
+  miss the 36 px gate. The exploration design in
+  [#146](https://github.com/anokye-labs/kbexplorer/issues/146) needs to settle this.
+- **The Engine takes 2.7 to 4.8 s to load this fixture** and cannot cancel a load.
+  The only way to stop one is to end the process, so a separate process is useful
+  as well as necessary.
+- **The published Engine leaves gaps that a native app has to fill.** The spike
+  filled these itself, and a product should not. This list covers only gaps the
+  spike filled; it is not every known Engine gap:
+  - No function turns a manifest's raw configuration into its config type.
+  - Relation names are published, but not their labels, colors or line styles.
+  - Safe text is published as HTML, which native controls cannot show. The spike
+    parses the raw Markdown instead.
+  - `subgraph()` reads the whole graph on every call.
+  - `related()` returns the top 12 only, and its result does not say so.
+- **The app adds no access rules.** Who can see content follows from who has
+  access to the repository. The Engine also has an `access` setting for single
+  items, and it misses two ways of writing it
+  ([#66](https://github.com/anokye-labs/kbexplorer-engine/issues/66),
+  [#70](https://github.com/anokye-labs/kbexplorer-engine/issues/70)). The spike
+  reproduced both. Whether that matters for KBX-10 is a decision for its owner.
+
+Windows Sandbox works for repeatable local tests of behavior and recovery. It
+could not measure frame pacing here, because its remote display ran near 30 Hz.
+Running it in CI is untested.
+
+### Separate local integration smoke
+
+A separate temporary WinUI app targeting `net10.0-windows10.0.26100.0` / x64
+started Engine 0.2.5 in a persistent Node child process. The Node host loaded
+the local kbexplorer repository into `56` nodes and `57` edges and emitted a
+readiness event containing those counts. `winapp ui` invoked the native
+`QueryEngine` control through UI Automation; the UI displayed
+`Engine query completed: readme | README`. Process inspection confirmed the
+Node child was a direct child of the WinUI process. A signed local Debug MSIX
+for this temporary app was produced at `65,611,407` bytes.
+
+This separate smoke exercises the native process boundary and UIA on the
 development machine only. It does not verify packaged installation, a bundled
 Node runtime or Engine dependency tree, update/rollback, target-device
 performance, representative layout, keyboard/remote input, accessibility,
-offline behavior, or real-device lifecycle. It does not make the ADR accepted.
-
-This is a toolchain/UIA/package smoke test, **not** the integrated KBX-10
-vertical slice: the stock app has no 10,000-node fixture and does not launch the
-Engine child. The stdio harness is throwaway code, not an Engine-owned host
-adapter or public protocol implementation. The MSIX contains the sample UI
-executable, not the Node sidecar. The stock template exposed no focused element
-at initial inspection; attempts to send keyboard input were refused because the
-window could not be brought to the foreground, so real keyboard focus behavior
-remains unverified. The local host reported x64 Windows build 26340; its model,
-display, physical viewing distance, keyboard, pointing device, and Windows
-release support status were not established. No target-device, participant,
-accessibility, update/rollback, or product performance gate is claimed as
-passed.
-
-WinApp CLI UIA/XAML inspection is a promising development driver, not a
-production dependency; the CLI is in public preview. The `wsb` Windows Sandbox
-CLI is present, but no sandbox was started. Isolation, deterministic fixture
-reset, UIA operation inside the sandbox, and CI suitability therefore remain
-unverified. Do not treat Sandbox or Copilot computer use as selected by this
-ADR.
+offline behavior, or real-device lifecycle. It does not make the ADR accepted;
+the Sandbox results and ranges above refer to the other spike.
 
 ## Required product gates
 
@@ -194,14 +264,42 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 
 | Gate | Approved threshold | Evidence in this spike |
 |---|---|---|
-| Cold start | p95 <= 8 s over 20 cold launches. | Not measured. |
-| First usable view | <= 10 s; first interaction must not wait on full-graph layout. | Not measured; stock shell only. |
-| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | UIA invocation worked; no latency timings or physical input test. |
-| Frame pacing | At 1080p/60 Hz with 500 visible items: p95 <= 16.7 ms and p99 <= 33.3 ms during a scripted five-minute scenario. | Not measured; no graph fixture. |
+| Cold start | p95 <= 8 s over 20 cold launches. | Not tested to this standard: first launches in Sandbox took 4.6 to 6.7 s, one per run; warm relaunches took 3.6 to 5.6 s. Needs 20 cold launches on the device. |
+| First usable view | <= 10 s; first interaction must not wait on full-graph layout. | Sandbox: 4.6 to 6.7 s to a focused, usable list, which waits for the Engine load. |
+| Input response | p95 <= 100 ms for focus/navigation, detail open/close, and idea addition, with >=100 actions per operation. | **Borderline.** Sandbox, two runs of the current code, 101 to 206 actions each, p95: focus 36 ms, open 55 ms, close 37 ms, idea 33 ms, following a relationship to a small topic 65 and 72 ms. On earlier versions with the same index, following to larger topics took 90 to 99 ms, 100 actions each. **Three of seven runs before the index were over the limit, at up to 187 ms.** On real content, the first long page took 219 ms to its first frame, and the first follow after launch took 296 ms. Timed from the key reaching the app to the next XAML frame, so queued time and the display are excluded. |
+| Frame pacing | At 1080p/60 Hz with 500 visible items: p95 <= 16.7 ms and p99 <= 33.3 ms during a scripted five-minute scenario. | Not measurable in Sandbox: its remote display runs near 30 Hz (median 31 ms). |
 | Usability | At least 4/5 first-time participants complete both journeys without rescue; zero critical failures; at least five participants across two sessions. | Not run; participants and reference device unavailable. |
-| Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | Not run; no brainstorming contract or integrated app. |
-| Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | UIA tree inspection only; no physical-distance, contrast, keyboard, or screen-reader validation. |
-| Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | WinUI shell and Engine npm import were tested separately; packaged process boundary not implemented. |
+| Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.4 s; autosave runs every 4 s. |
+| Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | List labels are 36 px and the page title is 52 px. **These miss the gate:** map names (24 px), buttons in the reading view (30 to 32 px) and headings inside the text (35 to 46 px). The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
+| Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded and only published Engine exports. The process host is throwaway, and no physical device was used. |
+
+## Possible extension: hosted live sessions
+
+KBX-10 could later join a hosted live session with several people. **This is not
+proposed for approval here, and it conflicts with the approved brief**, which has one active operator and no simultaneous clients. Adopting
+it needs a change to the brief, plus decisions on identity, permissions, hosting and
+data retention.
+
+It would not change the native UI, the local Engine or offline presenting. A hosted
+service is compatible with the native-only rule; a web view showing a hosted page is
+not. The session would sit beside knowledge reading, not replace it:
+
+```mermaid
+flowchart LR
+  UI["KBX-10 native UI"] --> K["Knowledge reading<br/>local Engine, works offline"]
+  UI -. "only if approved" .-> S["Live session<br/>who is here, current item, ideas"]
+  S -.-> H["Hosted session service"]
+```
+
+| Candidate | Finding |
+|---|---|
+| **ASP.NET Core SignalR** | Best fit if people add and vote on separate ideas. It has a [supported .NET client](https://learn.microsoft.com/en-us/aspnet/core/signalr/dotnet-client), but mainly moves messages. It can replay a limited buffer after a brief drop; the order of changes, catching up after a longer one, storage and permissions would be ours to build. |
+| **Yjs with YDotNet** | Better fit if people edit the same content or edit offline and merge. [YDotNet](https://github.com/y-crdt/ydotnet) calls itself early, and we found no ready-made .NET network client. |
+| **Fluid Framework** | Describes the experience well but is a poor fit. Its [FAQ](https://fluidframework.com/docs/faq) says every client must run the same code, so this app would have to host it in a JavaScript runtime such as Node and bridge it to the UI. [Azure Fluid Relay retires on 2027-06-02](https://learn.microsoft.com/en-us/azure/azure-fluid-relay/overview/overview), so we would also run the service ourselves. |
+
+This is desk research; nothing here was built. Two answers decide it: is a live
+session in the first version, and do people add separate ideas or edit the same
+content?
 
 ## Decisions and work that remain blocked
 
@@ -213,8 +311,8 @@ and alternate remote/air-mouse. A local development machine cannot be assumed
 to equal that reference.
 
 The Engine owner must publish the process-host/protocol contract and decide
-where brainstorm draft/autosave/recovery/export behavior lives before the
-integrated spike. The product owner must approve the runtime, package/update
+where brainstorm draft/autosave/recovery/export behavior lives. The spike's own
+harness does not settle either. The product owner must approve the runtime, package/update
 path, minimum Windows build, and the draft-retention/rollback policy. Follow-on
 implementation must then run the packaged vertical slice and every gate above
 on the named device; simulated tests cannot prove physical-distance legibility
