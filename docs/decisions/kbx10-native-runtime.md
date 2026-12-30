@@ -91,11 +91,11 @@ flowchart LR
   C --> K
 ```
 
-**Both models end in the same thing: a finished `KBGraph` with a small header.** The screens work the same for both. The header says which model made the graph, only so
-that the app can show it. The Engine model does this by
-building the graph once, handing it to the same reader that opens files, and then closing
-the Engine. No Engine runs while someone presents,
-unless the operator asks for a refresh.
+**Both models end in the same thing: a finished `KBGraph` with a small header.** The
+screens work the same for both. The header says which model made the graph, only so that
+the app can show it. The Engine model builds the graph once, hands it to the same reader
+that opens files, and then closes the Engine. No Engine runs while someone presents, unless
+the operator asks for a refresh.
 
 The seam gives the screens:
 
@@ -109,7 +109,7 @@ The seam gives the screens:
   Screens never fetch one themselves;
 - progress, cancel, and an error in plain words;
 - a complete new graph or none. The old one stays open until the operator accepts the new
-  one, and a graph is never changed in the middle of a session.
+  one, so a graph never changes by itself during a session.
 
 Everything after the seam is written once: layout, focus, styles, finding neighbors, text
 search, ideas, drafts, recovery and export.
