@@ -152,6 +152,21 @@ Separately, Node 26.3 imported the published Engine package v0.2.1; a
 PowerShell/.NET parent sent a newline-framed JSON-RPC request to a Node child
 process, and the child's `getNode` query returned the fixture node over stdout.
 
+As a later local integration smoke, a temporary WinUI app targeting
+`net10.0-windows10.0.26100.0` / x64 started Engine 0.2.5 in a persistent Node
+child process. The Node host loaded the local kbexplorer repository into
+`56` nodes and `57` edges and emitted a readiness event containing those counts.
+`winapp ui` invoked the native `QueryEngine` control through UI Automation;
+the UI displayed `Engine query completed: readme | README`. Process inspection
+confirmed the Node child was a direct child of the WinUI process. A signed
+local Debug MSIX for this temporary app was produced at `65,611,407` bytes.
+
+This integration exercises the native process boundary and UIA on the current
+development machine only. It does not verify packaged installation, a bundled
+Node runtime or Engine dependency tree, update/rollback, target-device
+performance, representative layout, keyboard/remote input, accessibility,
+offline behavior, or real-device lifecycle. It does not make the ADR accepted.
+
 This is a toolchain/UIA/package smoke test, **not** the integrated KBX-10
 vertical slice: the stock app has no 10,000-node fixture and does not launch the
 Engine child. The stdio harness is throwaway code, not an Engine-owned host
