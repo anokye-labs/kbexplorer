@@ -78,10 +78,28 @@ satisfies it, or start from an epic and find who it is for. The work is tracked 
 
 ## Live showcase
 
-**<https://anokye-labs.github.io/kbexplorer/>** — the
-[`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template) SPA,
-built in self-contained local mode over a sample knowledge base and published to
-GitHub Pages from this repo.
+**<https://anokye-labs.github.io/kbexplorer/>** — landing page for the
+independently versioned [`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template)
+showcase endpoints:
+
+- **Repository Atlas:** `/kbexplorer/atlas/`
+- **Execution Briefing:** `/kbexplorer/brief/`
+- **Guided Field Guide:** `/kbexplorer/field-guide/`
+
+The endpoints are built from separate immutable template refs. Deployment is
+blocked until all three refs correspond to published template releases; scheduled
+and automatic deployments must not substitute `main` or an unpinned branch.
+When a Template 1/2/3 implementation has merged and a published immutable release
+is available, integrate it with a one-endpoint follow-up:
+
+1. Set only that endpoint's `templateRef` in `showcase-config.json` to a published
+   release tag or 40-character commit SHA.
+2. Run `node .github/scripts/resolve-showcase-pins.cjs` with `GITHUB_TOKEN` set.
+3. Build the PR; it must pass the exact `showcase-build` aggregate and live
+   fixture checks.
+4. Use `workflow_dispatch` only after all three endpoints have valid refs.
+5. The deployment job verifies each route, deep-link fallback, and
+   `deployment.json` provenance before handoff.
 
 The deployed showcase is static (self-contained local mode, no backend), so it
 doesn't run a search service by default. To try semantic search over this
