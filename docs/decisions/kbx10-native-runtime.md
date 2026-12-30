@@ -90,7 +90,8 @@ Two options are workable. Neither changes what the Engine is.
 | | **B. Read a finished graph file (recommended)** | **E. A small Node host inside KBX-10** |
 |---|---|---|
 | What it means | Knowledge is prepared elsewhere. The app opens the file, online or offline. | The app runs the published Engine on the device, in a process that KBX-10 owns. |
-| What it costs | A graph file format and a way to deliver files. The app cannot open a repository that nobody has prepared. | Node and the Engine on every device (137 MB before compression), a private protocol, and crash and restart handling. The Engine took 2.7 to 4.8 s to load the large fixture. |
+| What it costs | A graph file format and a way to deliver files. The app cannot open a repository that nobody has prepared. | Node and the Engine on every device (137 MB before compression), a private protocol, and crash and restart handling. The Engine took 2.7 to 4.8 s to load the large fixture, on a fast desktop. |
+| How far it is | Checked with a small reader program, not in the app. Waits for the file from [#168](https://github.com/anokye-labs/kbexplorer/issues/168), which is still in design review. | Built and tested in the spike, including crash recovery, but not on the reference device. |
 | The approved brief | **Changes it.** See below. | Meets the boundary gate as written. |
 
 **What option B changes.** The brief says the architectural proof is that a native client
@@ -115,8 +116,8 @@ app must open repositories that nobody has prepared.
 |---|---|
 | **A. Read `repo-manifest.json`** | It holds source text, not a graph. KBX-10 would have to rebuild providers, identity and relationships in C#, which copies the Engine. |
 | **C. Use `kbx mcp`** | Made for agents. Every graph call rebuilds the graph, too slow for a 100 ms step. `graph_neighbors` gives no relationship types, no tool lists all items or topics, and the graph leaves out the file tree and GitHub work items. It also needs Node and a checkout on the device. |
-| **D. Use `kbx explore`** | Each call starts Node and rebuilds the graph. As a one-time export it drops most item fields, and it ignores the site's configuration, so its topics and added providers are missing. |
-| **JSON-LD export**, in the website code and planned for `kbx` in [cli#92](https://github.com/anokye-labs/kbexplorer-cli/issues/92) | It holds titles and untyped links, with no text or topics. |
+| **D. Use `kbx explore`** | Each call starts Node and rebuilds the graph. As a one-time export it drops most item fields, and it ignores the site's configuration, so its topic names and colors and its added providers are missing. |
+| **JSON-LD export** | The website's holds titles and untyped links, with no text or topics. The one in `kbx explore` holds titles and topics, with no text or links. |
 
 ### How option B works
 
@@ -246,6 +247,7 @@ the Engine keeps are in `edges`.
 | Issue | What changes |
 |---|---|
 | [#139](https://github.com/anokye-labs/kbexplorer/issues/139) | The goal: proof of the graph contract, not of the Engine inside a native app |
+| #141 | The accepted decision defines how the app uses the graph file, not an Engine integration contract |
 | [#144](https://github.com/anokye-labs/kbexplorer/issues/144) | Prove that the app reads the graph file, matches the Engine's neighborhoods, and handles a missing, damaged or newer file |
 | #146 | The app finds neighbors and searches text itself |
 | #148 | Refreshing files replaces a live connection to the Engine. Sign-in matters only for private files |
@@ -287,8 +289,8 @@ generated fixture of exactly 10,000 nodes and 50,000 relationships, and
 kbexplorer's own public content (578 nodes, 1,226 relationships). This repository holds no
 application code, so the spike, its scripts and the recorded runs are in
 [anokye-labs/kbx-10#1](https://github.com/anokye-labs/kbx-10/pull/1). **It ran the
-Engine in a Node process beside the app (option E). This proposal drops that design**,
-so the Engine recovery results and load times below describe the test app, not the product.
+Engine in a Node process beside the app (option E)**, so the Engine recovery results and
+load times below apply to the product only if option E is chosen.
 
 A script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
@@ -353,7 +355,7 @@ What the spike taught us:
   carries the words. Map names are 24 px and appear only where they fit, so they
   miss the 36 px gate. The exploration design in
   [#146](https://github.com/anokye-labs/kbexplorer/issues/146) needs to settle this.
-- **The Engine took 2.7 to 4.8 s to load this fixture on the device** and cannot
+- **The Engine took 2.7 to 4.8 s to load this fixture in the Sandbox** and cannot
   cancel a load. Reading a finished graph avoids both.
 
 Windows Sandbox works for repeatable local tests of behavior and recovery. It
@@ -374,16 +376,19 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 | Usability | At least 4/5 first-time participants complete both journeys without rescue; zero critical failures; at least five participants across two sessions. | Not run; participants and reference device unavailable. |
 | Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.4 s; autosave runs every 4 s. |
 | Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | List labels are 36 px and the page title is 52 px. **These miss the gate:** map names (24 px), buttons in the reading view (30 to 32 px) and headings inside the text (35 to 46 px). The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
-| Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded. The test app used the Engine host that this proposal drops. No physical device was used. |
+| Resume and reconnect | After suspend and resume, the same knowledge set, topic and focus within 3 s. After an input device reconnects, usable focus within 5 s without a restart. | Not tested. |
+| Native boundary | Named physical device; no browser-hosted primary UI or web-template dependency; domain operations use documented published Engine contracts. | Packaged and working in Sandbox with no browser module loaded. The test app used option E's Engine host. No physical device was used. |
 
 **Proposed change, not approved:** if option B is accepted, the native boundary gate would
-say "knowledge comes from published KBX contracts" instead of "domain operations use
-published Engine contracts".
+say "knowledge comes from documented, published KBX contracts" instead of "domain
+operations use documented published Engine contracts". The brief's architectural proof,
+its section on the web template, the proof standard in #139 and the definition of done in
+#141 need the same change.
 
 ## Decisions and work that remain blocked
 
-The architecture direction is actionable, but the issue's accepted-brief
-precondition for a final ADR and device validation is not yet met. A stakeholder
+The brief requires the exact device models and OS build to be named before the final
+ADR and device validation, and they are not. A stakeholder
 must name and confirm availability/support ownership for the exact mini-PC,
 Windows 11 edition/build, display model, wireless keyboard, pointing device,
 and alternate remote/air-mouse. A local development machine cannot be assumed
