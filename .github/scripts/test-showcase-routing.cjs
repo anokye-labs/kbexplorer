@@ -311,7 +311,6 @@ test('live verifier checks roots, deep links, and deployment provenance', async 
     assert.ok(requested.includes(`https://example.test/kbexplorer/${endpoint.slug}/__deployment_deep_link_probe__`));
   }
 });
-
 test('live verifier rejects wrong deep-link shells and provenance', async () => {
   const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
   const wrongShellFetch = async (url) => {
