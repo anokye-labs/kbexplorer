@@ -205,7 +205,10 @@ complete ([engine#77](https://github.com/anokye-labs/kbexplorer-engine/issues/77
 file list that GitHub cut short or a file over 1 MB that loads as an empty page. It would
 also have to know which requests are optional, which is the Engine's business. **So
 engine#77 must be fixed, with the Engine reporting what it could not load, before the app
-reads GitHub live.** Then a missing part fails the refresh and the old copy stays.
+reads GitHub live.** Then a
+refused or failed request fails the refresh, and the old copy stays. For a limit that a
+retry cannot fix, such as a file list that GitHub always cuts short, the app opens the
+graph and says what is missing.
 
 A Wikipedia article or a provider module that does not load is reported, and the refresh
 continues. A provider that fails while it runs stops the whole load today
@@ -280,7 +283,7 @@ the app says so.
 
 **Two open Engine bugs also reach step 1.** A topic named with a number makes the build
 fail (engine#74), and the app says so. Two documents can share an id (engine#75), so the
-reader keeps both and says which ones.
+reader keeps both and says which ones. A link opens the first one in the graph's order.
 
 ### Access
 
@@ -314,8 +317,9 @@ whether a graph built with one person's access may be shown to a room, and how a
 ### When an item changes or disappears
 
 Ideas and the saved place keep the item's id, title and, where it has one, identity. When a
-new graph is accepted, the app looks for the identity, then the id, because an
-id such as `issue-12` can later mean something else. If neither is found it keeps the idea, shows the item as missing by its title, and returns the place to its topic
+new graph is accepted, the app looks for the identity. It uses the id only when
+the saved item had no identity, because an id such as `issue-12` can later mean something
+else. If the item is not found, the app keeps the idea, shows the item as missing by its title, and returns the place to its topic
 or the start. Not every item has a lasting identity today.
 
 ### Still open
