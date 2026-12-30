@@ -93,6 +93,9 @@ flowchart TD
   find -->|No| today["Use the view the reader last picked"]
   work --> hub["The hub draws square cards around the active node"]
   today --> draw["The existing graph canvas draws it"]
+  pinned --> panel["Shown in the graph panel"]
+  hub --> panel
+  draw --> panel
 ```
 
 The first match wins: a setting on the item, site settings, the provider or
@@ -153,6 +156,7 @@ interface NeighborhoodContents {
   childIds: string[];
   blockedByIds: string[];                          // the blockers whose names are loaded
   blocksIds: string[];
+  beside: { label: string; itemIds: string[] }[];  // others under the same parent, or a person's teams
 }
 
 interface TreeContents {
@@ -202,7 +206,7 @@ of the design.
 
 | Contents | Holds | Drawn in |
 |---|---|---|
-| Neighborhood | The item, its parent, its children, what blocks it and what it blocks | Graph |
+| Neighborhood | The item, its parent, its children, what blocks it, what it blocks, and named groups beside it | Graph |
 | Tree | The top items and the children of each, for a view that shows more than one level | Graph |
 | Roster | One row per group, with its items and their states | Page body |
 | Coupling | The groups, and the number of blocking links between each pair | Page body |
