@@ -42,8 +42,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/resolve-showcase-pins.cjs
 
-  showcase-build:
-    name: showcase-build
+  showcase-build-matrix:
+    name: showcase-build-matrix
     needs: resolve-pins
     runs-on: ubuntu-latest
     strategy:
@@ -136,3 +136,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node --test .github/scripts/test-showcase-routing.cjs
+
+  showcase-build:
+    name: showcase-build
+    needs: [showcase-build-matrix, assembly-and-routing]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every showcase check
+        env:
+          MATRIX_RESULT: ${{ needs.showcase-build-matrix.result }}
+          ASSEMBLY_RESULT: ${{ needs.assembly-and-routing.result }}
+        shell: bash
+        run: |
+          if [ "$MATRIX_RESULT" != "success" ] || [ "$ASSEMBLY_RESULT" != "success" ]; then
+            echo "Required showcase checks failed: matrix=$MATRIX_RESULT assembly=$ASSEMBLY_RESULT"
+            exit 1
+          fi

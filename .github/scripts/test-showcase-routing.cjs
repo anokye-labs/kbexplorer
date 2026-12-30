@@ -124,3 +124,13 @@ test('deployment never proceeds after missing endpoint artifacts', () => {
   assert.match(workflow, /test -f "staging\/\$route\/index\.html"/);
   assert.match(workflow, /test -f "staging\/\$route\/404\.html"/);
 });
+
+test('PR workflow exposes an exact aggregate showcase-build check', () => {
+  const workflow = fs.readFileSync('.github/workflows/showcase-build-check.yml', 'utf8').replace(/\r\n/g, '\n');
+  assert.match(workflow, /\n  showcase-build:\n    name: showcase-build\n/);
+  assert.match(workflow, /needs: \[showcase-build-matrix, assembly-and-routing\]/);
+  assert.match(workflow, /if: always\(\)/);
+  assert.match(workflow, /MATRIX_RESULT: \$\{\{ needs\.showcase-build-matrix\.result \}\}/);
+  assert.match(workflow, /ASSEMBLY_RESULT: \$\{\{ needs\.assembly-and-routing\.result \}\}/);
+  assert.match(workflow, /exit 1/);
+});
