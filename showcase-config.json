@@ -5,7 +5,7 @@
       "id": "atlas",
       "slug": "atlas",
       "name": "Repository Atlas",
-      "templateRef": null,
+      "templateRef": "318653688935b2701d6e24c7482c80abfb0d0536",
       "templateRelease": null,
       "blockedTemplateRefs": [
         "36d04c8b7919d209e7a0c5304f288b2b9f4896db"
@@ -17,7 +17,7 @@
       "id": "brief",
       "slug": "brief",
       "name": "Execution Briefing",
-      "templateRef": null,
+      "templateRef": "c6e748635343efcd949a2884ec994a3ed0d380a5",
       "workspace": "@anokye-labs/kbexplorer-template-brief",
       "packageDir": "packages/template-brief"
     },
@@ -25,7 +25,7 @@
       "id": "field-guide",
       "slug": "field-guide",
       "name": "Guided Field Guide",
-      "templateRef": null,
+      "templateRef": "c1407814488767b0ee87c4b84c20fdd7ce7a30d9",
       "workspace": "@anokye-labs/kbexplorer-template-field-guide",
       "packageDir": "packages/template-field-guide"
     }
