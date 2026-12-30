@@ -292,6 +292,61 @@ test('deployment workflow prepares and verifies expected provenance', () => {
   assert.match(workflow, /--expected-provenance \.expected-provenance\.json/);
   assert.match(workflow, /--expected-host-commit "\$HOST_COMMIT"/);
 });
+
+test('workflows build Field Guide against the template repository', () => {
+  for (const file of [
+    '.github/workflows/showcase.yml',
+    '.github/workflows/showcase-build-check.yml'
+  ]) {
+    const workflow = fs.readFileSync(file, 'utf8');
+    assert.match(workflow, /VITE_KB_OWNER: anokye-labs/);
+    assert.match(workflow, /VITE_KB_REPO: kbexplorer-template/);
+    assert.match(workflow, /VITE_KB_BRANCH: main/);
+  }
+});
+
+test('changing one endpoint pin leaves the other resolved pins unchanged', () => {
+  const atlas = '318653688935b2701d6e24c7482c80abfb0d0536';
+  const brief = 'c6e748635343efcd949a2884ec994a3ed0d380a5';
+  const fieldGuide = 'c1407814488767b0ee87c4b84c20fdd7ce7a30d9';
+
+  function resolveConfig(briefOverride) {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-rollback-'));
+    fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+      templateRepository: 'anokye-labs/kbexplorer-template',
+      endpoints: [
+        { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: atlas },
+        { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: brief },
+        { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: fieldGuide }
+      ]
+    }));
+    const outputFile = path.join(temp, 'output.txt');
+    const env = {
+      ...process.env,
+      GH_TOKEN: process.env.GH_TOKEN || execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim(),
+      GITHUB_EVENT_NAME: 'workflow_dispatch',
+      GITHUB_OUTPUT: outputFile,
+      ATLAS_TEMPLATE_REF_INPUT: '',
+      BRIEF_TEMPLATE_REF_INPUT: briefOverride,
+      FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+    };
+    execFileSync(process.execPath, [
+      path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+    ], { cwd: temp, env, stdio: 'pipe' });
+    const values = Object.fromEntries(fs.readFileSync(outputFile, 'utf8').trim().split('\n').map(line => line.split('=', 2)));
+    fs.rmSync(temp, { recursive: true, force: true });
+    return values;
+  }
+
+  const before = resolveConfig('');
+  const after = resolveConfig(fieldGuide);
+  assert.equal(before['atlas-ref'], atlas);
+  assert.equal(after['atlas-ref'], atlas);
+  assert.equal(before['field-guide-ref'], fieldGuide);
+  assert.equal(after['field-guide-ref'], fieldGuide);
+  assert.equal(before['brief-ref'], brief);
+  assert.equal(after['brief-ref'], fieldGuide);
+});
 test('live verifier checks roots, deep links, and deployment provenance', async () => {
   const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
   const requested = [];
