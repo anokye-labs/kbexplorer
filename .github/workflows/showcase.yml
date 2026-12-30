@@ -81,12 +81,18 @@ jobs:
           - id: atlas
             ref: ${{ needs.validate-pins.outputs.atlas-ref }}
             base-path: /kbexplorer/atlas/
+            workspace: "@anokye-labs/kbexplorer-template-atlas"
+            package-dir: packages/template-atlas
           - id: brief
             ref: ${{ needs.validate-pins.outputs.brief-ref }}
             base-path: /kbexplorer/brief/
+            workspace: "@anokye-labs/kbexplorer-template-brief"
+            package-dir: packages/template-brief
           - id: field-guide
             ref: ${{ needs.validate-pins.outputs.field-guide-ref }}
             base-path: /kbexplorer/field-guide/
+            workspace: "@anokye-labs/kbexplorer-template-field-guide"
+            package-dir: packages/template-field-guide
     steps:
       - name: Check out showcase host content
         if: matrix.ref != ''
@@ -133,7 +139,7 @@ jobs:
       - name: Build
         if: matrix.ref != ''
         working-directory: host/.kbx
-        run: npx vite build
+        run: npm run build --workspace "${{ matrix.workspace }}"
         env:
           VITE_KB_LOCAL: 'true'
           VITE_KB_SKIP_REGEN: '1'
@@ -142,12 +148,12 @@ jobs:
 
       - name: Copy index.html to 404.html for SPA routing
         if: matrix.ref != ''
-        working-directory: host/.kbx
+        working-directory: host/.kbx/${{ matrix.package-dir }}
         run: cp dist/index.html dist/404.html
 
       - name: Record immutable deployment provenance
         if: matrix.ref != ''
-        working-directory: host/.kbx
+        working-directory: host/.kbx/${{ matrix.package-dir }}
         shell: bash
         env:
           ENDPOINT: ${{ matrix.id }}
@@ -161,7 +167,7 @@ jobs:
         if: matrix.ref != ''
         with:
           name: showcase-${{ matrix.id }}
-          path: host/.kbx/dist
+          path: host/.kbx/${{ matrix.package-dir }}/dist
           if-no-files-found: error
 
   deploy:

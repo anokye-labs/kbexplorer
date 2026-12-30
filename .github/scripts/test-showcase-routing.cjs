@@ -134,3 +134,29 @@ test('PR workflow exposes an exact aggregate showcase-build check', () => {
   assert.match(workflow, /ASSEMBLY_RESULT: \$\{\{ needs\.assembly-check\.result \}\}/);
   assert.match(workflow, /exit 1/);
 });
+
+test('each endpoint maps to its own upstream workspace and dist', () => {
+  const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
+  const expected = {
+    atlas: ['@anokye-labs/kbexplorer-template-atlas', 'packages/template-atlas'],
+    brief: ['@anokye-labs/kbexplorer-template-brief', 'packages/template-brief'],
+    'field-guide': ['@anokye-labs/kbexplorer-template-field-guide', 'packages/template-field-guide']
+  };
+
+  for (const endpoint of config.endpoints) {
+    assert.deepEqual(
+      [endpoint.workspace, endpoint.packageDir],
+      expected[endpoint.id]
+    );
+  }
+
+  for (const file of [
+    '.github/workflows/showcase.yml',
+    '.github/workflows/showcase-build-check.yml'
+  ]) {
+    const workflow = fs.readFileSync(file, 'utf8');
+    assert.match(workflow, /npm run build --workspace "\$\{\{ matrix\.workspace \}\}"/);
+    assert.match(workflow, /@anokye-labs\/kbexplorer-template-brief/);
+    assert.match(workflow, /@anokye-labs\/kbexplorer-template-field-guide/);
+  }
+});
