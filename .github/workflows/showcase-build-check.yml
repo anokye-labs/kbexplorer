@@ -125,7 +125,7 @@ jobs:
       - name: Create explicit endpoint fixtures
         shell: bash
         run: |
-          mkdir -p fixtures/atlas fixtures/brief fixtures/field-guide
+          mkdir -p fixtures/atlas
           printf '<!doctype html><html><body>Atlas fixture</body></html>' > fixtures/atlas/index.html
           printf '<!doctype html><html><body>Atlas fixture</body></html>' > fixtures/atlas/404.html
       - name: Assemble available and unavailable endpoints
