@@ -1,4 +1,4 @@
-# Decision proposal: KBX-10 native runtime and Engine boundary
+# Decision proposal: KBX-10 native runtime and how it reads KBX knowledge
 
 **Status: Proposed selection; issue #141 remains open and incomplete.** Its
 definition of done requires an accepted ADR and an executable spike on
@@ -40,78 +40,159 @@ ownership unresolved.
   controls and explicit XY focus navigation, visible focus, and focus
   restoration. Do not use WebView2, DOM/CSS, browser routing, or the web template
   as the primary UI.
-- **Engine runtime:** run a pinned, supported Node.js LTS sidecar containing the
-  published `@anokye-labs/kbexplorer-engine` package. The package is published
-  as v0.2.2 and declares Node `>=22.12`; the current Node 26 LTS line satisfies
-  that declared range. Package the current patched Node runtime and Engine
-  dependency tree with the app, and verify that exact combination before
-  release.
-- **Engine transport:** the WinUI process starts and owns one local Engine
-  process. The proposed public host protocol is versioned JSON-RPC 2.0 over
-  explicitly framed stdio. Stdout carries protocol messages only; diagnostics
-  go to stderr. JSON-RPC does not define stream framing, so framing, version
-  negotiation, error mapping, cancellation, event ordering, process
-  termination, and restart semantics must be specified by the Engine owner.
-- **Packaging and updates:** signed x64 MSIX with an App Installer update
-  source, separate from the website release. Include the WinUI app, pinned Node
-  runtime, host adapter, and Engine package in one installable release. Because
-  single-project MSIX supports only one executable, use a Windows Application
-  Packaging Project (or an equivalent multi-executable MSIX path) for the
-  Engine child process; verify process activation and package identity in the
-  installed package. Configure update checks so an unavailable update cannot
-  prevent offline use. Roll back by publishing the known-good payload as a new,
-  higher-version package and verify that user drafts survive.
+- **Knowledge:** KBX-10 reads a finished graph from a file. It is one more
+  [Representation](../architecture.md#layer-4--representation) of the same `KBGraph`
+  that the website draws. It does not run the Engine or Node, and it asks the Engine
+  for nothing new. See [How KBX-10 gets its knowledge](#how-kbx-10-gets-its-knowledge).
+- **Packaging and updates:** signed x64 MSIX with an App Installer update source,
+  separate from the website release. The app is one executable, so a single-project
+  MSIX is enough. Knowledge is updated separately from the app. Configure update
+  checks so an unavailable update cannot prevent offline use. Roll back by publishing
+  the known-good payload as a new, higher-version package and verify that user drafts
+  survive.
 - **Native test and agent context:** base automated interaction on Windows UI
   Automation (UIA), not Playwright. Expose stable names, roles, states,
   automation IDs, and a linear accessible route for all primary actions. A
   test-only, access-controlled diagnostic surface may add the selected
   knowledge set, focused item, freshness/offline state, draft/save state,
-  Engine/protocol versions, and correlated errors. Capture a screenshot and
-  logs on failure. Keep the diagnostic surface replaceable and do not move
-  Engine-owned behavior into it.
+  app, Engine and graph file versions, and correlated errors. Capture a screenshot
+  and logs on failure. Keep the diagnostic surface replaceable.
 
-### Engine ownership contract
+## How KBX-10 gets its knowledge
 
-`kbexplorer-engine` remains the only owner of source ingestion, graph derivation,
-`kg://` identity, relation meaning, and graph queries. Its existing public Node
-entry point documents `loadKnowledgeBase` and graph-query helpers; the canonical
-data and Source/Provider/Representation contracts remain in
-[`@anokye-labs/kbexplorer-core`](https://github.com/anokye-labs/kbexplorer-core).
-The native client consumes graph snapshots and query results produced by that
-published boundary. It owns native layout, focus, input mapping, and
-presentation state, but it does not reimplement graph behavior or write to a
-source directly.
+**An earlier version of this proposal asked the Engine to own a Node process with a
+JSON-RPC protocol for the app. That was wrong, and it is withdrawn.** It would have
+given a library a process, a transport and a lifecycle that only one consumer needs.
 
-**Decision requested from the Engine owner:** confirm whether non-Node clients
-should consume an Engine-owned, supported Node process host. This proposal
-recommends JSON-RPC 2.0 with one UTF-8 JSON message per newline (NDJSON) over
-stdio; the local smoke test does not make this a published contract. If this
-boundary is accepted, publish and version the host adapter and schemas, and
-specify protocol-version negotiation, supported operations, error mapping,
-cancellation, event ordering, process termination/restart, and compatibility
-fixtures. If it is rejected, identify the supported published Engine boundary
-for native .NET clients instead. Issue searches found no tracked task dedicated
-to this protocol decision. Existing [#144](https://github.com/anokye-labs/kbexplorer/issues/144)
-tracks the later clean-room Engine-consumption proof, not this contract decision.
+### Why the Engine stays a library
 
-The process adapter and its wire schemas must be published and versioned by the
-Engine owner, with schemas generated from or kept conformant to the core
-contracts rather than independently redefining them in the UI repo. Brainstorm
-draft lifecycle, autosave/recovery, and approved import/export are not
-established by the Engine package documentation inspected for this decision;
-do not ship UI-owned source mutations or claim Engine support until their
-published contract and ownership are agreed.
+The Engine turns a source into a graph. It has no UI, no server and no lifecycle, and
+its callers choose the source, configuration, storage and policy. That is why the same
+code serves very different programs:
+
+| Program | Who runs the Engine | What the program adds |
+|---|---|---|
+| Website | The page itself, from a baked manifest or from GitHub | Screens, routes, styles |
+| `kbx` commands | The CLI, on demand | Arguments, files, output |
+| MCP server | The CLI process | Transport, consent |
+| Canvas | The page, from the manifest baked into its build | Agent actions and events, through a local CLI server |
+| Search index | `kbx search-index`, ahead of time | The index files |
+
+Search is the closest precedent. The Engine runs once, ahead of time, and a separate
+program reads the result. The
+[one-way dependency rule](../architecture.md#the-one-way-dependency-rule) says the same
+thing in general: a Representation draws a finished graph and never imports the Engine.
+
+### Options
+
+| Option | What works | What KBX-10 needs that it does not give |
+|---|---|---|
+| **A. Read `repo-manifest.json`** | `kbx manifest` already writes it | It holds source text, not a graph. KBX-10 would have to rebuild providers, identity and relationships in C#, which copies the Engine. |
+| **B. Read the finished graph (recommended)** | It is plain data with every field the app used | No `kbx` command writes all of it to a file yet. See the gap below. |
+| **C. Use `kbx mcp`** | Supported, local, runs the Engine already | Made for agents. `graph_neighbors` gives no relationship types, no tool lists all items or topics, and the graph leaves out the file tree and GitHub work items. It also needs Node and a checkout on the device. |
+| **D. Call `kbx explore` for each step** | `emit json` returns nodes, relationships and topics | Each call starts Node and rebuilds the graph, too slow for a 100 ms step. As a one-time export it lacks raw Markdown, icons and parents, and it ignores the site's own topics when it reads a manifest. |
+| **E. A small Node host inside KBX-10** | The test app proved it works | Nothing is missing, but it costs Node and the Engine on every device (137 MB before compression), a private protocol, and crash and restart handling. It is worth that only if the device must build graphs itself. The approved brief does not ask for that. |
+
+### Recommendation
+
+Prepare the graph where the Engine already runs, and let KBX-10 read it.
 
 ```mermaid
 flowchart LR
-  UI["WinUI 3 / .NET 10<br/>native presentation, focus, input"]
-  Host["Engine-owned Node host<br/>versioned JSON-RPC over framed stdio"]
-  Engine["@anokye-labs/kbexplorer-engine<br/>published npm package"]
-  Core["@anokye-labs/kbexplorer-core<br/>canonical contracts"]
-  UI <-->|"requests / graph results"| Host
-  Host --> Engine
-  Engine --> Core
+  S["Any source and provider"] --> E["Engine, unchanged<br/>a library inside kbx"]
+  E --> F["Graph file<br/>KBGraph, media, versions"]
+  F --> K["KBX-10<br/>native reader, works offline"]
+  E --> W["Website, canvas, search, MCP<br/>unchanged"]
 ```
+
+- **Contract:** core's published
+  [`KBGraph`](https://github.com/anokye-labs/kbexplorer-core/blob/main/src/graph.ts)
+  type. Core already calls it "ready for any representation".
+- **The app owns** layout, focus, styles, which items to draw first, and its own index
+  for finding neighbors. The website does the same: it finds neighbors from the edges
+  and keeps its own styles and drawing limits.
+- **The app does not own** ingestion, identity, relationship meaning or inferred
+  links. They are finished before the file is written.
+- **Freshness:** the app shows when the file was made, keeps the last good copy, and
+  swaps in a new one only after reading it completely.
+- **Drafts:** ideas, autosave and recovery belong to KBX-10, because the Engine leaves
+  storage to its callers. Sending ideas back to a repository is a later choice in
+  [#147](https://github.com/anokye-labs/kbexplorer/issues/147), and `kbx` already has
+  consent-checked actions for changes and pull requests.
+
+### What the test app shows
+
+The app made three kinds of request: open, neighborhood and item. The finished graph
+answers all three. This was checked on 2026-12-30 with a small throwaway .NET program,
+outside the app, on the same fast desktop as the other runs:
+
+| | 10,000 items, 50,000 relationships | kbexplorer's public content, 578 items |
+|---|---|---|
+| File size, and compressed | 20.0 MB, 1.0 MB | 1.2 MB, 0.2 MB |
+| Survives saving and reading as JSON unchanged | Yes | Yes |
+| Neighborhoods equal to the Engine's `subgraph()` | 50 of 50 sampled | 578 of 578 |
+| Read the file, then index it (three runs) | 0.6 to 0.9 s, then 0.10 to 0.15 s | 20 to 47 ms, then 1 ms |
+| Find one neighborhood, p95 | 0.4 to 0.6 ms | 0.1 to 0.2 ms |
+
+The fixture's text is generated, so real content will compress less. In the test app the
+Engine took 2.7 to 4.8 s to load the same fixture. The app itself has not been run this
+way yet, so its start time and input response still have to be measured.
+
+Several things the test app reported as Engine gaps are not gaps. Styles belong to each
+Representation, both HTML and raw Markdown are in the graph, and all relationships are
+in `edges`. They only looked missing because the app asked for them through the Engine.
+
+### Providers, content and media
+
+Every provider ends in the same graph, so KBX-10 needs no code for a particular
+provider. It does need a native view for each kind of content. "In the file" means the
+data is there. The test app only had a view for authored text.
+
+| Content | In the file | On KBX-10 |
+|---|---|---|
+| Authored pages | Yes | Native text, links, code and tables |
+| Files and folders, repository structure | Yes | Code, list and tree views |
+| Issues, pull requests, commits, releases, people | Yes, if the graph was built with GitHub data | A view for each type |
+| Content model, org chart, Wikipedia, custom providers | Yes | A view for known types, and a general view of the item's data for the rest |
+| Views shipped by a provider | Not loaded by any KBX program today ([template#492](https://github.com/anokye-labs/kbexplorer-template/issues/492)) | Planned as React code, so KBX-10 would use its general view |
+| Diagrams such as Mermaid | Source text only | Need a picture made ahead of time. Until then, show the source |
+| Images | Addresses only. Builds do not copy the files ([#159](https://github.com/anokye-labs/kbexplorer/issues/159), [template#638](https://github.com/anokye-labs/kbexplorer-template/issues/638)) | Need the files beside the graph to work offline |
+| Video | Not supported in KBX yet ([template#659](https://github.com/anokye-labs/kbexplorer-template/issues/659)) | Local files in a native player once KBX has a video type. Embedded web players would need a web view, so show a still and the address |
+
+Images and video should follow the media design in
+[core#108](https://github.com/anokye-labs/kbexplorer-core/issues/108) and
+[#168](https://github.com/anokye-labs/kbexplorer/issues/168). KBX-10 should not invent
+its own.
+
+**Access:** KBX-10 adds no rules. The file holds what its build may publish, and
+whoever can get the file can read it. Content that needs a reader's sign-in is not in
+it. How a shared screen could show such content belongs to #168.
+
+**Search:** the app can search titles and text in the file while offline. Search by
+meaning would use the existing search server when online.
+
+### The one gap: writing the file
+
+No `kbx` command writes the complete graph. This is a proposal for the CLI's owners, not
+an Engine request, and it would help any program that is not written in JavaScript:
+
+- a `kbx` command that writes the unchanged `KBGraph`, the site's title and topics, the
+  time, and the Engine and core versions;
+- built from the same manifest as the website, so both show the same graph;
+- later, the media files beside it, once the media design is settled.
+
+The CLI must first move to a current Engine
+([cli#373](https://github.com/anokye-labs/kbexplorer-cli/issues/373)). If its owners say
+no, a build script in the KBX-10 repository can write the same file with the published
+Engine. It would run when knowledge is prepared, never on the device.
+
+**When to revisit:** choose option E only if KBX-10 must open a repository that nobody
+has prepared, or build graphs with no other computer available.
+
+**Effect on the issues:** [#144](https://github.com/anokye-labs/kbexplorer/issues/144)
+would prove that the app reads a graph made by the published Engine and handles a
+missing, damaged or newer file. [#150](https://github.com/anokye-labs/kbexplorer/issues/150)
+would test graph file versions. Both need their wording updated if this is accepted.
 
 ## Alternatives considered
 
@@ -119,7 +200,7 @@ flowchart LR
 |---|---|
 | **WinUI 3 / .NET** | Selected for the Windows-only first target: Microsoft recommends it for new Windows desktop apps; XAML documents directional/gamepad/remote focus behavior, and Windows UIA provides the accessibility and automation surface. The integrated spike confirmed that UI Automation can read the running app; an earlier smoke test also inspected its XAML tree. |
 | **Avalonia UI** | Strong cross-platform .NET alternative with Windows accessibility support, but cross-platform delivery is not an approved requirement and its custom-rendered controls and controller-input support add validation work. Revisit if a second OS becomes a launch requirement. |
-| **Qt Quick** | Strong custom-rendered, cross-platform option; QML's JavaScript is not Node.js, so it does not remove the Engine process boundary. Toolkit/module licensing and another runtime/toolchain are additional decisions without an offsetting need in the approved Windows-first baseline. |
+| **Qt Quick** | Strong custom-rendered, cross-platform option; QML's JavaScript is not Node.js, so it could not host the Engine either. Toolkit/module licensing and another runtime/toolchain are additional decisions without an offsetting need in the approved Windows-first baseline. |
 | **Flutter desktop** | Cross-platform and custom-rendered, but introduces Dart and requires separate proof of Windows automation/accessibility behavior. No cross-platform requirement currently offsets that integration cost. |
 | **Godot** | Strong controller navigation and custom graphics, but its game-oriented controls and comparatively immature desktop accessibility are a poor default for a readable, accessible knowledge/presentation app. |
 | **WebView / browser shell (including Tauri or Electron UI)** | Rejected: it violates the explicit native non-web constraint, regardless of packaging or whether the web page is local. |
@@ -137,8 +218,7 @@ and [directional focus](https://docs.avaloniaui.net/docs/input-interaction/focus
 [Qt QML JavaScript host environment](https://doc.qt.io/qt-6.8/qtqml-javascript-hostenvironment.html)
 and [licensing](https://doc.qt.io/qt-6/licensing.html),
 [Flutter accessibility](https://docs.flutter.dev/ui/accessibility/assistive-technologies),
-[Godot application accessibility](https://docs.godotengine.org/en/latest/tutorials/ui/creating_applications.html),
-and [JSON-RPC 2.0](https://www.jsonrpc.org/specification).
+[Godot application accessibility](https://docs.godotengine.org/en/latest/tutorials/ui/creating_applications.html).
 
 ## Executable spike and evidence
 
@@ -149,9 +229,9 @@ JSON-RPC host around the published Engine v0.2.2, and two knowledge sets: a
 generated fixture of exactly 10,000 nodes and 50,000 relationships, and
 kbexplorer's own public content (578 nodes, 1,226 relationships). This repository holds no
 application code, so the spike, its scripts and the recorded runs are in
-[anokye-labs/kbx-10#1](https://github.com/anokye-labs/kbx-10/pull/1). Its host adapter is a test
-harness, not a proposed public contract, and a release needs the current patched
-Node, not 26.3.0.
+[anokye-labs/kbx-10#1](https://github.com/anokye-labs/kbx-10/pull/1). **It ran the
+Engine in a Node process beside the app (option E). This proposal drops that design**,
+so the Engine recovery results and load times below describe the test app, not the product.
 
 A script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
@@ -216,24 +296,8 @@ What the spike taught us:
   carries the words. Map names are 24 px and appear only where they fit, so they
   miss the 36 px gate. The exploration design in
   [#146](https://github.com/anokye-labs/kbexplorer/issues/146) needs to settle this.
-- **The Engine takes 2.7 to 4.8 s to load this fixture** and cannot cancel a load.
-  The only way to stop one is to end the process, so a separate process is useful
-  as well as necessary.
-- **The published Engine leaves gaps that a native app has to fill.** The spike
-  filled these itself, and a product should not. This list covers only gaps the
-  spike filled; it is not every known Engine gap:
-  - No function turns a manifest's raw configuration into its config type.
-  - Relation names are published, but not their labels, colors or line styles.
-  - Safe text is published as HTML, which native controls cannot show. The spike
-    parses the raw Markdown instead.
-  - `subgraph()` reads the whole graph on every call.
-  - `related()` returns the top 12 only, and its result does not say so.
-- **The app adds no access rules.** Who can see content follows from who has
-  access to the repository. The Engine also has an `access` setting for single
-  items, and it misses two ways of writing it
-  ([#66](https://github.com/anokye-labs/kbexplorer-engine/issues/66),
-  [#70](https://github.com/anokye-labs/kbexplorer-engine/issues/70)). The spike
-  reproduced both. Whether that matters for KBX-10 is a decision for its owner.
+- **The Engine took 2.7 to 4.8 s to load this fixture on the device** and cannot
+  cancel a load. Reading a finished graph avoids both.
 
 Windows Sandbox works for repeatable local tests of behavior and recovery. It
 could not measure frame pacing here, because its remote display ran near 30 Hz.
@@ -253,35 +317,7 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 | Usability | At least 4/5 first-time participants complete both journeys without rescue; zero critical failures; at least five participants across two sessions. | Not run; participants and reference device unavailable. |
 | Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.4 s; autosave runs every 4 s. |
 | Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | List labels are 36 px and the page title is 52 px. **These miss the gate:** map names (24 px), buttons in the reading view (30 to 32 px) and headings inside the text (35 to 46 px). The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
-| Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded and only published Engine exports. The process host is throwaway, and no physical device was used. |
-
-## Possible extension: hosted live sessions
-
-KBX-10 could later join a hosted live session with several people. **This is not
-proposed for approval here, and it conflicts with the approved brief**, which has one active operator and no simultaneous clients. Adopting
-it needs a change to the brief, plus decisions on identity, permissions, hosting and
-data retention.
-
-It would not change the native UI, the local Engine or offline presenting. A hosted
-service is compatible with the native-only rule; a web view showing a hosted page is
-not. The session would sit beside knowledge reading, not replace it:
-
-```mermaid
-flowchart LR
-  UI["KBX-10 native UI"] --> K["Knowledge reading<br/>local Engine, works offline"]
-  UI -. "only if approved" .-> S["Live session<br/>who is here, current item, ideas"]
-  S -.-> H["Hosted session service"]
-```
-
-| Candidate | Finding |
-|---|---|
-| **ASP.NET Core SignalR** | Best fit if people add and vote on separate ideas. It has a [supported .NET client](https://learn.microsoft.com/en-us/aspnet/core/signalr/dotnet-client), but mainly moves messages. It can replay a limited buffer after a brief drop; the order of changes, catching up after a longer one, storage and permissions would be ours to build. |
-| **Yjs with YDotNet** | Better fit if people edit the same content or edit offline and merge. [YDotNet](https://github.com/y-crdt/ydotnet) calls itself early, and we found no ready-made .NET network client. |
-| **Fluid Framework** | Describes the experience well but is a poor fit. Its [FAQ](https://fluidframework.com/docs/faq) says every client must run the same code, so this app would have to host it in a JavaScript runtime such as Node and bridge it to the UI. [Azure Fluid Relay retires on 2027-06-02](https://learn.microsoft.com/en-us/azure/azure-fluid-relay/overview/overview), so we would also run the service ourselves. |
-
-This is desk research; nothing here was built. Two answers decide it: is a live
-session in the first version, and do people add separate ideas or edit the same
-content?
+| Native boundary | Named physical device; no browser-hosted UI; knowledge comes from published KBX contracts. | Packaged and working in Sandbox with no browser module loaded. The test app used the Engine host that this proposal drops. No physical device was used. |
 
 ## Decisions and work that remain blocked
 
@@ -292,9 +328,8 @@ Windows 11 edition/build, display model, wireless keyboard, pointing device,
 and alternate remote/air-mouse. A local development machine cannot be assumed
 to equal that reference.
 
-The Engine owner must publish the process-host/protocol contract and decide
-where brainstorm draft/autosave/recovery/export behavior lives. The spike's own
-harness does not settle either. The product owner must approve the runtime, package/update
+The CLI's owners must say whether `kbx` should write the graph file. Nothing is needed
+from the Engine. The product owner must approve the runtime, package/update
 path, minimum Windows build, and the draft-retention/rollback policy. Follow-on
 implementation must then run the packaged vertical slice and every gate above
 on the named device; simulated tests cannot prove physical-distance legibility
