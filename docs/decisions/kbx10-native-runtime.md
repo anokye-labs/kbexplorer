@@ -227,7 +227,8 @@ needs:
 - the complete `KBGraph`, including the `layer` field that the Engine adds and core does
   not declare;
 - its own format version, separate from the Engine and core versions;
-- the site's title and topics, and the source repository, branch and commit where known;
+- the site's title, topics and start item, the audience it was built for, and the source
+  repository, branch and commit where known;
 - two times: when the source was read and when the file was written;
 - the Engine version, and which configured providers did not load or returned nothing;
 - a published schema and sample files;
