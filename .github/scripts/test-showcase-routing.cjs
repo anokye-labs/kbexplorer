@@ -41,6 +41,15 @@ test('assemblies preserve the Atlas pin and safely represent unavailable endpoin
 });
 
 test('the pin resolver rejects moving branch names', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-moving-ref-'));
+  fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+    templateRepository: 'anokye-labs/kbexplorer-template',
+    endpoints: [
+      { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: null },
+      { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: null },
+      { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: null }
+    ]
+  }));
   const env = {
     ...process.env,
     ATLAS_TEMPLATE_REF_INPUT: 'main',
@@ -50,12 +59,22 @@ test('the pin resolver rejects moving branch names', () => {
 
   assert.throws(() => execFileSync(process.execPath, [
     path.resolve('.github/scripts/resolve-showcase-pins.cjs')
-  ], { cwd: process.cwd(), env, stdio: 'pipe' }), /moving or not immutable/);
+  ], { cwd: temp, env, stdio: 'pipe' }), /moving or not immutable/);
+  fs.rmSync(temp, { recursive: true, force: true });
 });
 
 test('push and schedule incomplete pins preserve the existing deployment', () => {
   for (const eventName of ['push', 'schedule']) {
-    const outputFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-pins-')), 'output.txt');
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-pins-'));
+    fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+      templateRepository: 'anokye-labs/kbexplorer-template',
+      endpoints: [
+        { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: null },
+        { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: null },
+        { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: null }
+      ]
+    }));
+    const outputFile = path.join(temp, 'output.txt');
     const env = {
       ...process.env,
       GITHUB_EVENT_NAME: eventName,
@@ -67,13 +86,23 @@ test('push and schedule incomplete pins preserve the existing deployment', () =>
 
     const stdout = execFileSync(process.execPath, [
       path.resolve('.github/scripts/resolve-showcase-pins.cjs')
-    ], { cwd: process.cwd(), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { cwd: temp, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     assert.match(stdout, /"brief": null/);
     assert.match(fs.readFileSync(outputFile, 'utf8'), /deployment-ready=false/);
+    fs.rmSync(temp, { recursive: true, force: true });
   }
 });
 
 test('workflow_dispatch with incomplete pins is rejected', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-dispatch-'));
+  fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+    templateRepository: 'anokye-labs/kbexplorer-template',
+    endpoints: [
+      { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: null },
+      { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: null },
+      { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: null }
+    ]
+  }));
   const env = {
     ...process.env,
     GITHUB_EVENT_NAME: 'workflow_dispatch',
@@ -84,7 +113,8 @@ test('workflow_dispatch with incomplete pins is rejected', () => {
 
   assert.throws(() => execFileSync(process.execPath, [
     path.resolve('.github/scripts/resolve-showcase-pins.cjs')
-  ], { cwd: process.cwd(), env, stdio: 'pipe' }), /missing immutable refs/);
+  ], { cwd: temp, env, stdio: 'pipe' }), /missing immutable refs/);
+  fs.rmSync(temp, { recursive: true, force: true });
 });
 
 test('deployment never proceeds after missing endpoint artifacts', () => {
