@@ -27,6 +27,9 @@ for (const endpoint of config.endpoints) {
   if (!/^[0-9a-f]{40}$/i.test(provenance.templateCommit || '')) {
     throw new Error(`No immutable template commit for ${endpoint.slug}`);
   }
+  if (!/^[0-9a-f]{64}$/i.test(provenance.indexSha256 || '')) {
+    throw new Error(`No index SHA for ${endpoint.slug}`);
+  }
   if (!/^[0-9a-f]{40}$/i.test(provenance.templateRef || '') &&
       !/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(provenance.templateRef || '')) {
     throw new Error(`No immutable template ref for ${endpoint.slug}`);
@@ -37,7 +40,8 @@ for (const endpoint of config.endpoints) {
   expected.endpoints[endpoint.id] = {
     templateRef: provenance.templateRef,
     templateCommit: provenance.templateCommit.toLowerCase(),
-    hostCommit: provenance.hostCommit.toLowerCase()
+    hostCommit: provenance.hostCommit.toLowerCase(),
+    indexSha256: provenance.indexSha256
   };
 }
 
