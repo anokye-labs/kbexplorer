@@ -247,6 +247,7 @@ test('deployment provenance script executes from the host workspace', () => {
   const prWorkflow = fs.readFileSync('.github/workflows/showcase-build-check.yml', 'utf8').replace(/\r\n/g, '\n');
   assert.match(prWorkflow, /- name: Execute deployment provenance serializer/);
   assert.match(prWorkflow, /node \.github\/scripts\/write-deployment-provenance\.cjs/);
+  assert.match(prWorkflow, /Brief fixture/);
 });
 
 test('expected provenance is prepared from each deployed artifact', () => {
