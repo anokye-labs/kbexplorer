@@ -104,14 +104,13 @@ The seam gives the screens:
   relative links and images need. The Engine picks the start item (`getHubNodeId`) before
   it closes;
 - where it came from and which model made it, when its source was read, when the graph was
-  made, with which Engine version, whose sign-in was used, for which audience, and
+  made, with which Engine version, whose sign-in was used, and
   which configured providers did not load or returned nothing;
 - for each image or video that the graph names, a copy on the device or "not available".
   Screens never fetch one themselves;
-- no trace of items that are not in the graph. Before the last good copy is saved, the
-  reader removes connections and parents that point to no item, except web addresses. The
-  Engine still leaves them in ([engine#105](https://github.com/anokye-labs/kbexplorer-engine/issues/105)), and hiding them only on screen would
-  keep them on the device and in diagnostics;
+- no connections that lead nowhere. Before the last good copy is saved, the reader removes
+  connections and parents that point to no item, except web addresses. KBX's own content has
+  88 such connections today, for example to files that have since moved;
 - progress, cancel, and an error in plain words;
 - a complete new graph or none. The old one stays open until the operator accepts the new
   one, so a graph never changes by itself during a session.
@@ -140,7 +139,8 @@ depth, and Engine version, the two graphs must be identical:
 3. The same screen tests run once per model.
 
 The first check already works on two sets. The Engine inside a .NET program and the Engine
-in Node gave byte-for-byte the same graph for 578 and for 10,000 items. Graphs may differ when
+in Node gave byte-for-byte the same graph for 578 and for 10,000 items, and for 596 with
+Wikipedia read live. Graphs may differ when
 any of those differ, when Wikipedia or a custom provider is read at another time, or when
 one comes from live GitHub. For example, a manifest drops pull request authors and
 assignees. Live GitHub needs its own test, with the expected differences written down.
@@ -165,14 +165,15 @@ model to the other by itself.
 ### How the Engine runs in the app
 
 **Recommended: a JavaScript runtime inside the app, not a Node process.** Measured on
-2026-12-30 with throwaway .NET programs, [ClearScript](https://github.com/ClearFoundry/ClearScript)
-7.5.1.1 and the published Engine 0.2.2, which is not the version to ship, on the same fast desktop as the other runs:
+2026-12-30 with throwaway .NET programs and [ClearScript](https://github.com/ClearFoundry/ClearScript)
+7.5.1.1, on the same fast desktop as the other runs. The build times and the comparison with
+Node are from the published Engine 0.2.5, one run each. The other rows were measured with 0.2.2:
 
 | | Runtime inside the app | Node process, as in the spike |
 |---|---|---|
 | Added to the package, before compression | About 42 MB | 137 MB |
 | Second process and protocol | No | Yes |
-| Build the graph: 578 items, 10,000 items | 0.8 s, 5.6 to 6.2 s | Large set 2.7 to 4.8 s, in Sandbox |
+| Build the graph: 578 items, 10,000 items | 0.5 s, 3.4 s | Large set 2.7 to 4.8 s, in Sandbox |
 | Engine stuck | An endless test script, not the Engine, stopped 6 ms after the request | 8.0 to 8.7 s, by restarting it |
 | Engine out of memory | A test script, not the Engine, was stopped by a limit set by the app. **Past the runtime's own limit, the whole app ended** | Only the Node process ends |
 | Tried in the KBX-10 app | No | Yes |
@@ -211,9 +212,12 @@ retry cannot fix, such as a file list that GitHub always cuts short, the app ope
 graph and says what is missing.
 
 A Wikipedia article or a provider module that does not load is reported, and the refresh
-continues. A provider that fails while it runs stops the whole load today
-([engine#73](https://github.com/anokye-labs/kbexplorer-engine/issues/73)), so the refresh fails and the old copy stays. A missing picture never
-fails a refresh.
+continues. This does
+happen. In an early check on 2026-12-30, the Engine in Node returned 12 of the 18 articles
+without a message, for a reason not found. Every later run returned all 18. A provider that
+fails while it runs stops the whole load today
+([engine#73](https://github.com/anokye-labs/kbexplorer-engine/issues/73)), so the refresh
+fails and the old copy stays. A missing picture never fails a refresh.
 
 **Providers.** Built-in providers, org chart and Wikipedia run in the app. A custom
 provider worked when its module was beside the Engine on the device, but the app does not
@@ -230,14 +234,13 @@ needs:
 - the complete `KBGraph`, including the `layer` field that the Engine adds and core does
   not declare;
 - its own format version, separate from the Engine and core versions;
-- the site's title, topics and start item, the audience it was built for, and the source
-  repository, branch and commit where known;
+- the site's title, topics and start item, and the source repository, branch and commit
+  where known;
 - two times: when the source was read and when the file was written;
 - the Engine version, and which configured providers did not load or returned nothing;
 - a published schema and sample files;
 - ids and topics that are text ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)), and ids that are unique
   ([engine#75](https://github.com/anokye-labs/kbexplorer-engine/issues/75));
-- no trace of withheld items ([engine#105](https://github.com/anokye-labs/kbexplorer-engine/issues/105));
 - a way to find each image or video that the graph names, offline.
 
 The app ignores fields it does not know, skips a bad item with a visible notice, and
@@ -246,14 +249,16 @@ older app must still open knowledge offline.
 
 ### Order of work
 
-**The Engine model can go first, for a manifest of public content.** It needs no new Engine
-feature, but it needs two releases, listed below.
-The file model waits for the shared format and, for published files, for engine#105.
+**The Engine model goes first, with KBX's own public content. It can start now, on the
+published Engine 0.2.5.** It needs no new release of the Engine or of `kbx`. The file model
+waits for the shared format.
 
-1. The seam, the reader and the Engine model for a manifest of public content, in the
+1. The seam, the reader and the Engine model for KBX's own public content, in the
    packaged app with one plain screen
-   ([#144](https://github.com/anokye-labs/kbexplorer/issues/144)). This tests the riskiest
-   part first.
+   ([#144](https://github.com/anokye-labs/kbexplorer/issues/144)). The screen lists the
+   topics and items, opens one to read, and moves to its neighbors by keyboard. It shows
+   when and by which Engine version the graph was built. The app then opens again offline
+   from its last good copy. This tests the riskiest part first.
 2. The screens ([#145](https://github.com/anokye-labs/kbexplorer/issues/145), #146), and
    the Engine model for a small public repository, after engine#77.
 3. The Engine model with GitHub sign-in, once the access design is settled.
@@ -262,16 +267,21 @@ The file model waits for the shared format and, for published files, for engine#
 Until step 4 the app's last good copy is private to the app and is not a file format for
 anyone else.
 
-**Before step 1:**
+**Why step 1 does not wait for a release.** Checked on 2026-12-30 with the content of
+kbexplorer-template at `3186536`:
 
-- **A published Engine that withholds restricted documents.** Versions up to 0.2.5, the
-  latest on npm, can put their full text in the graph. The fix is merged
-  ([engine#87](https://github.com/anokye-labs/kbexplorer-engine/pull/87)) and not published.
-  The app pins the first version that has it, exactly, and the comparison of .NET and Node
-  is repeated on that version.
-- **A `kbx` on that Engine** ([cli#373](https://github.com/anokye-labs/kbexplorer-cli/issues/373)).
-  Until then a manifest still holds the withheld text, and the graph can still name the
-  file.
+- Engine 0.2.5 inside a .NET program gave the same graph as in Node, byte for byte: 578
+  items from the repository, and 596 with the 18 Wikipedia articles it names.
+- The Engine's unreleased `main` (0.2.7) gave the same items and connections. Only blank
+  lines differ, in 4 pages.
+- The manifest writer in Engine 0.1.1, which the published `kbx` still uses, and the one in
+  0.2.5 led to the same graph. So step 1 does not need
+  [cli#373](https://github.com/anokye-labs/kbexplorer-cli/issues/373) either.
+
+The app pins 0.2.5 exactly and moves only when it needs something newer. **One known limit:**
+0.2.5 can put the full text of a document with a restricted access label into the graph, and
+[engine#87](https://github.com/anokye-labs/kbexplorer-engine/pull/87) fixes that. No document
+in this content has such a label. A set that has them needs the newer Engine first.
 
 **A manifest needs some help.** It must be read with the website's configuration rules. The
 website and `kbx` each have their own code for that, and KBX-10 would be a third. One
@@ -281,7 +291,8 @@ repository or branch it came from. Whoever adds the set enters them, and a title
 manifest has no configuration. Without them, relative links and images stay unresolved and
 the app says so.
 
-**Two open Engine bugs also reach step 1.** A topic named with a number makes the build
+**Two open Engine bugs could reach other content.** Neither happens in step 1's content. A
+topic named with a number makes the build
 fail (engine#74), and the app says so. Two documents can share an id (engine#75), so the
 reader keeps both and says which ones. A link opens the first one in the graph's order.
 
@@ -300,9 +311,7 @@ reworked, so this lists what each model does and what KBX-10 needs answered.**
   being opened. The Engine and provider code never see it. Provider code shares that
   `fetch`, so without this limit it could read everything the sign-in can. This is not
   tested yet.
-- A manifest is source text, and the released `kbx` still includes withheld documents in
-  it ([engine#65](https://github.com/anokye-labs/kbexplorer-engine/issues/65)). The app
-  builds from it and does not keep its own copy.
+- A manifest is source text. The app builds from it and does not keep its own copy.
 - In the Engine model KBX-10 is the host, so it has to apply the site owner's rules. It will
   call the shared check from the access design once that exists, not its own version.
 - **Until the access design says otherwise, a graph built with a sign-in is not kept after
@@ -374,7 +383,8 @@ Images and video follow the shared media design in
 
 The test app made three kinds of request: open, neighborhood and item. The finished graph
 answers all three. This was checked on 2026-12-30 with a small throwaway .NET program,
-outside the app, on the same fast desktop as the other runs. **The throwaway programs and
+outside the app, on the same fast desktop as the other runs. It used graphs from Engine
+0.2.2, and 0.2.5 gives exactly the same two files. **The throwaway programs and
 their output are not published, so nobody else can repeat them yet.**
 
 | | 10,000 items, 50,000 relationships | kbexplorer's public content, 578 items |
