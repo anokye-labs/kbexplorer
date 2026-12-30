@@ -9,9 +9,10 @@
 ## The outcome
 
 KBX chooses how the graph looks from the page being read. An epic, feature or
-task shows its neighborhood, a person shows the org chart, and a project shows
+task shows its neighborhood, a person shows their manager and reports, and a project shows
 its epics. The explorer keeps its layout, theme and controls. Only what fills the
-three parts below changes with the page.
+three parts below changes with the page. The graph shows square cards around the active
+item, and the reader moves through the work by selecting them.
 
 A new project page shows where a body of work stands. With the seven KBX
 repositories as the first project, **KBX can track its own progress**.
@@ -35,8 +36,8 @@ positions, the full-screen map, search and the card overview.
 | Page | Graph | Page body adds |
 |---|---|---|
 | Epic, feature, task, bug | **Neighborhood**: blockers on the left, what it blocks on the right, its parent above, its children below | State, the reason for it, and progress. An epic also shows the roster and coupling for its own part |
-| Project | **Epics**: the project with its open epics below it | Totals, **Roster** and **Coupling** |
-| Person | **Org**, which exists today | No change |
+| Project | **Neighborhood**: the project with its open epics below it | Totals, **Roster** and **Coupling** |
+| Person | **Neighborhood**: the manager above, direct reports below, teams beside. The Org view stays in the list | No change |
 | Anything else | The view the reader last picked, as today | No change |
 
 - **Roster** has one row per epic or feature and one square per task, coloured by
@@ -46,8 +47,28 @@ positions, the full-screen map, search and the card overview.
 - **Connections** are grouped by meaning, such as Tasks, Part of, Blocked by,
   Blocks and Pull requests. Every loaded item is listed. Where the blockers' names are
   not loaded, the Blocked by group shows how many there are.
-- The new graph views are drawn by the graph canvas the explorer uses today, with
-  fixed positions, the same nodes and links, and states as the legend colours.
+- **Neighborhood** is a hub of square cards, not circles joined by long curves. The
+  active item is one large card with its state, the reason for it and its progress.
+  Smaller cards around it are grouped by meaning. Links are straight lines with square
+  corners. An item with no children also shows the others under the same parent.
+- The hub fits the space it has. In the narrow side panel the groups stack under the
+  active card. In the full-screen map, blockers are on the left and blocked items on
+  the right. The small map in the top and bottom docks shows the same arrangement.
+- The other views (All, Code, Docs, Work, External and Org) keep the graph canvas the
+  explorer uses today. The Zoom and Detail sliders work for both.
+
+### Selecting an item on the page
+
+On a page that shows many items, such as a project or an epic, selecting a row, a square
+or a coupling cell makes that item the **active node**. The page stays where it is:
+
+- the graph moves to the item, in whichever view is showing;
+- the connections list shows that item's connections;
+- the page marks the selected square and its row.
+
+Selecting a card in the graph does the same, so the page and graph stay in step. **Open
+page** on the large card, or a double-click, goes to the item's own page. Ctrl-click or
+Cmd-click opens it in a new tab. On any other page, selecting a card opens that item.
 
 ### Picking, pinning and turning off
 
@@ -59,7 +80,7 @@ positions, the full-screen map, search and the card overview.
   that is showing while the reader moves between pages.
 - **The bare graph** is the existing All view. Pin it, and special views stay off.
 
-Every card, row and square opens that item's normal page.
+Every item can be opened as its normal page.
 
 ## How a view is chosen
 
@@ -70,9 +91,8 @@ flowchart TD
   pin -->|No| find{"Does this entity type have a view?"}
   find -->|Yes| work["Engine works out the contents"]
   find -->|No| today["Use the view the reader last picked"]
-  work --> draw["The existing graph canvas draws it"]
-  pinned --> draw
-  today --> draw
+  work --> hub["The hub draws square cards around the active node"]
+  today --> draw["The existing graph canvas draws it"]
 ```
 
 The first match wins: a setting on the item, site settings, the provider or
@@ -85,10 +105,10 @@ A view is data, not code:
 
 ```ts
 interface GraphViewSpec {
-  id: string;              // 'neighborhood', 'org-chart'
+  id: string;              // 'neighborhood', 'org'
   label: string;
   appliesTo: string[];     // entity types: 'epic', 'feature', 'person'
-  layout: string;          // graph canvas only, open set: 'layered', 'tree', 'force'
+  layout: string;          // graph panel only, open set: 'hub', 'tree', 'force'
   scope: { kind: 'around' | 'members' | 'all'; hops?: number };
   roles: {                 // what the links mean in this view
     hierarchy?: HierarchyMatch[];  // contains, reports-to
@@ -106,6 +126,7 @@ interface FlowMatch {
 
 interface PageContext {
   pageId: string;
+  activeId?: string;       // the item selected on the page; absent: the page itself
   entityId?: string;
   repositoryId?: string;
 }
@@ -182,7 +203,7 @@ of the design.
 | Contents | Holds | Drawn in |
 |---|---|---|
 | Neighborhood | The item, its parent, its children, what blocks it and what it blocks | Graph |
-| Tree | The top items and the children of each | Graph |
+| Tree | The top items and the children of each, for a view that shows more than one level | Graph |
 | Roster | One row per group, with its items and their states | Page body |
 | Coupling | The groups, and the number of blocking links between each pair | Page body |
 | Connections | Named groups of items, each with a total | Connections |
