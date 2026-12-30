@@ -52,6 +52,7 @@ jobs:
       atlas-ref: ${{ steps.resolve.outputs.atlas-ref }}
       brief-ref: ${{ steps.resolve.outputs.brief-ref }}
       field-guide-ref: ${{ steps.resolve.outputs.field-guide-ref }}
+      deployment-ready: ${{ steps.resolve.outputs.deployment-ready }}
     steps:
       - uses: actions/checkout@v7
       - id: resolve
@@ -60,28 +61,18 @@ jobs:
           BRIEF_TEMPLATE_REF_INPUT: ${{ inputs.brief_template_ref }}
           FIELD_GUIDE_TEMPLATE_REF_INPUT: ${{ inputs.field_guide_template_ref }}
           GH_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: node .github/scripts/resolve-showcase-pins.cjs
-      - name: Refuse deployment with incomplete upstream pins
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          ATLAS_REF: ${{ steps.resolve.outputs.atlas-ref }}
-          BRIEF_REF: ${{ steps.resolve.outputs.brief-ref }}
-          FIELD_GUIDE_REF: ${{ steps.resolve.outputs.field-guide-ref }}
-        shell: bash
+      - name: Preserve current Pages deployment for incomplete automatic runs
+        if: github.event_name != 'workflow_dispatch' && steps.resolve.outputs.deployment-ready != 'true'
         run: |
-          missing=""
-          [ -n "$BRIEF_REF" ] || missing="$missing /brief"
-          [ -n "$FIELD_GUIDE_REF" ] || missing="$missing /field-guide"
-          if [ -n "$missing" ]; then
-            echo "Deployment blocked: no immutable upstream release ref is configured for:${missing}." >> "$GITHUB_STEP_SUMMARY"
-            echo "Configure the corresponding workflow_dispatch input only after the template release exists." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+          echo "No deployment will replace the current Pages artifact because an endpoint pin is unavailable." >> "$GITHUB_STEP_SUMMARY"
+          echo "This automatic run is intentionally completing without publishing placeholders or a partial artifact." >> "$GITHUB_STEP_SUMMARY"
 
   build:
     needs: validate-pins
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.validate-pins.outputs.deployment-ready == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -174,8 +165,8 @@ jobs:
           if-no-files-found: error
 
   deploy:
-    needs: build
-    if: github.ref == 'refs/heads/main'
+    needs: [validate-pins, build]
+    if: github.ref == 'refs/heads/main' && needs.validate-pins.outputs.deployment-ready == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -184,22 +175,26 @@ jobs:
       - uses: actions/checkout@v7
       - name: Download endpoint artifacts
         uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           name: showcase-atlas
           path: staging/atlas
       - name: Download briefing artifact
         uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           name: showcase-brief
           path: staging/brief
       - name: Download field guide artifact
         uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           name: showcase-field-guide
           path: staging/field-guide
+      - name: Verify every endpoint artifact exists
+        shell: bash
+        run: |
+          for route in atlas brief field-guide; do
+            test -f "staging/$route/index.html"
+            test -f "staging/$route/404.html"
+          done
       - name: Assemble endpoint routes
         run: node .github/scripts/assemble-showcase.cjs staging published
       - name: Verify routes and fallback documents

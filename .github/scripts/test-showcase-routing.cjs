@@ -52,3 +52,45 @@ test('the pin resolver rejects moving branch names', () => {
     path.resolve('.github/scripts/resolve-showcase-pins.cjs')
   ], { cwd: process.cwd(), env, stdio: 'pipe' }), /moving or not immutable/);
 });
+
+test('push and schedule incomplete pins preserve the existing deployment', () => {
+  for (const eventName of ['push', 'schedule']) {
+    const outputFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-pins-')), 'output.txt');
+    const env = {
+      ...process.env,
+      GITHUB_EVENT_NAME: eventName,
+      GITHUB_OUTPUT: outputFile,
+      ATLAS_TEMPLATE_REF_INPUT: '',
+      BRIEF_TEMPLATE_REF_INPUT: '',
+      FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+    };
+
+    const stdout = execFileSync(process.execPath, [
+      path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+    ], { cwd: process.cwd(), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.match(stdout, /"brief": null/);
+    assert.match(fs.readFileSync(outputFile, 'utf8'), /deployment-ready=false/);
+  }
+});
+
+test('workflow_dispatch with incomplete pins is rejected', () => {
+  const env = {
+    ...process.env,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    ATLAS_TEMPLATE_REF_INPUT: '',
+    BRIEF_TEMPLATE_REF_INPUT: '',
+    FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+  };
+
+  assert.throws(() => execFileSync(process.execPath, [
+    path.resolve('.github/scripts/resolve-showcase-pins.cjs')
+  ], { cwd: process.cwd(), env, stdio: 'pipe' }), /missing immutable refs/);
+});
+
+test('deployment never proceeds after missing endpoint artifacts', () => {
+  const workflow = fs.readFileSync('.github/workflows/showcase.yml', 'utf8');
+  assert.doesNotMatch(workflow, /continue-on-error\s*:\s*true/);
+  assert.match(workflow, /needs\.validate-pins\.outputs\.deployment-ready == 'true'/);
+  assert.match(workflow, /test -f "staging\/\$route\/index\.html"/);
+  assert.match(workflow, /test -f "staging\/\$route\/404\.html"/);
+});

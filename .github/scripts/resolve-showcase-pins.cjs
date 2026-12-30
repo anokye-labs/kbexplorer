@@ -65,6 +65,15 @@ for (const endpoint of config.endpoints) {
   resolved[endpoint.id] = resolveCommit(selected, config.templateRepository);
 }
 
+const missing = config.endpoints
+  .filter((endpoint) => !resolved[endpoint.id])
+  .map((endpoint) => endpoint.slug);
+const deploymentReady = missing.length === 0;
+
+if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && !deploymentReady) {
+  throw new Error(`Deployment blocked: missing immutable refs for ${missing.join(', ')}`);
+}
+
 const githubOutput = process.env.GITHUB_OUTPUT;
 if (githubOutput) {
   const lines = [];
@@ -72,6 +81,7 @@ if (githubOutput) {
     const key = `${endpoint.id}-ref`;
     lines.push(`${key}=${resolved[endpoint.id] || ''}`);
   }
+  lines.push(`deployment-ready=${deploymentReady ? 'true' : 'false'}`);
   fs.appendFileSync(githubOutput, `${lines.join('\n')}\n`);
 }
 
