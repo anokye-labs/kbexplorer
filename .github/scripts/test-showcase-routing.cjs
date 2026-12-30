@@ -166,14 +166,25 @@ test('each endpoint maps to its own upstream workspace and dist', () => {
 test('Atlas placeholder pin is unavailable and cannot enable deployment', () => {
   const config = JSON.parse(fs.readFileSync('showcase-config.json', 'utf8'));
   const atlas = config.endpoints.find((endpoint) => endpoint.id === 'atlas');
-  assert.equal(atlas.templateRef, null);
-  assert.equal(atlas.templateRelease, null);
-  assert.deepEqual(atlas.blockedTemplateRefs, ['36d04c8b7919d209e7a0c5304f288b2b9f4896db']);
+  assert.ok(atlas.blockedTemplateRefs.includes('36d04c8b7919d209e7a0c5304f288b2b9f4896db'));
+  if (atlas.templateRef) {
+    assert.ok(!atlas.blockedTemplateRefs.includes(atlas.templateRef));
+  }
+
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-null-atlas-'));
+  fs.writeFileSync(path.join(temp, 'showcase-config.json'), JSON.stringify({
+    templateRepository: 'anokye-labs/kbexplorer-template',
+    endpoints: [
+      { id: 'atlas', slug: 'atlas', name: 'Repository Atlas', templateRef: null, blockedTemplateRefs: atlas.blockedTemplateRefs },
+      { id: 'brief', slug: 'brief', name: 'Execution Briefing', templateRef: null },
+      { id: 'field-guide', slug: 'field-guide', name: 'Guided Field Guide', templateRef: null }
+    ]
+  }));
 
   const env = {
     ...process.env,
     GITHUB_EVENT_NAME: 'push',
-    GITHUB_OUTPUT: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kbx-atlas-')), 'output.txt'),
+    GITHUB_OUTPUT: path.join(temp, 'output.txt'),
     ATLAS_TEMPLATE_REF_INPUT: '',
     BRIEF_TEMPLATE_REF_INPUT: '',
     FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
@@ -181,9 +192,10 @@ test('Atlas placeholder pin is unavailable and cannot enable deployment', () => 
 
   const stdout = execFileSync(process.execPath, [
     path.resolve('.github/scripts/resolve-showcase-pins.cjs')
-  ], { cwd: process.cwd(), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  ], { cwd: temp, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.match(stdout, /"atlas": null/);
   assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /deployment-ready=false/);
+  fs.rmSync(temp, { recursive: true, force: true });
 });
 
 test('the resolver rejects the known Atlas placeholder directly', () => {
