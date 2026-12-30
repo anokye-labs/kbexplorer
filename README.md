@@ -78,10 +78,17 @@ satisfies it, or start from an epic and find who it is for. The work is tracked 
 
 ## Live showcase
 
-**<https://anokye-labs.github.io/kbexplorer/>** — the
-[`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template) SPA,
-built in self-contained local mode over a sample knowledge base and published to
-GitHub Pages from this repo.
+**<https://anokye-labs.github.io/kbexplorer/>** — landing page for the
+independently versioned [`kbexplorer-template`](https://github.com/anokye-labs/kbexplorer-template)
+showcase endpoints:
+
+- **Repository Atlas:** `/kbexplorer/atlas/`
+- **Execution Briefing:** `/kbexplorer/brief/`
+- **Guided Field Guide:** `/kbexplorer/field-guide/`
+
+The endpoints are built from separate immutable template refs. Deployment is
+blocked until all three refs correspond to published template releases; scheduled
+and automatic deployments must not substitute `main` or an unpinned branch.
 
 The deployed showcase is static (self-contained local mode, no backend), so it
 doesn't run a search service by default. To try semantic search over this

@@ -1,0 +1,23 @@
+{
+  "templateRepository": "anokye-labs/kbexplorer-template",
+  "endpoints": [
+    {
+      "id": "atlas",
+      "slug": "atlas",
+      "name": "Repository Atlas",
+      "templateRef": "v0.4.2"
+    },
+    {
+      "id": "brief",
+      "slug": "brief",
+      "name": "Execution Briefing",
+      "templateRef": null
+    },
+    {
+      "id": "field-guide",
+      "slug": "field-guide",
+      "name": "Guided Field Guide",
+      "templateRef": null
+    }
+  ]
+}

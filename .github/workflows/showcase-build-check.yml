@@ -14,7 +14,7 @@ on:
 
 env:
   TEMPLATE_REPO: anokye-labs/kbexplorer-template
-  TEMPLATE_REF: v0.4.2
+  ATLAS_TEMPLATE_REF: v0.4.2
 
 permissions:
   contents: read
@@ -29,7 +29,24 @@ jobs:
   showcase-build:
     name: showcase-build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: atlas
+            ref: v0.4.2
+            base-path: /kbexplorer/atlas/
+          - id: brief
+            ref: ""
+            base-path: /kbexplorer/brief/
+          - id: field-guide
+            ref: ""
+            base-path: /kbexplorer/field-guide/
     steps:
+      - name: Report upstream release blockers
+        if: matrix.ref == ''
+        run: |
+          echo "::notice::${{ matrix.id }} is not ready for showcase deployment: no immutable release ref is configured."
       # This (showcase) repo is the content HOST: its `content/` is rendered as the
       # knowledge base. The CLI finds the template in the host's .kbx directory.
       # Checks out the PR's head commit (default ref for pull_request events).
@@ -39,24 +56,28 @@ jobs:
           path: host
 
       - name: Check out template (pinned)
+        if: matrix.ref != ''
         uses: actions/checkout@v7
         with:
           repository: ${{ env.TEMPLATE_REPO }}
-          ref: ${{ env.TEMPLATE_REF }}
+          ref: ${{ matrix.ref }}
           path: host/.kbx
 
       - uses: actions/setup-node@v4
+        if: matrix.ref != ''
         with:
           node-version: 24.22.1
           cache: npm
           cache-dependency-path: host/.kbx/package-lock.json
 
       - name: Install dependencies
+        if: matrix.ref != ''
         working-directory: host/.kbx
         run: npm ci
 
       # Bake host content and GitHub data into the template's manifest.
       - name: Generate manifest
+        if: matrix.ref != ''
         working-directory: host
         run: ./.kbx/node_modules/.bin/kbx manifest --augment anokye-labs/kbexplorer
         env:
@@ -64,14 +85,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Build
+        if: matrix.ref != ''
         working-directory: host/.kbx
         run: npx vite build
         env:
           VITE_KB_LOCAL: 'true'
           VITE_KB_SKIP_REGEN: '1'
-          VITE_BASE_PATH: /kbexplorer/
+          VITE_BASE_PATH: ${{ matrix.base-path }}
           GH_TOKEN: ${{ github.token }}
 
       - name: Copy index.html to 404.html for SPA routing
+        if: matrix.ref != ''
         working-directory: host/.kbx
         run: cp dist/index.html dist/404.html
