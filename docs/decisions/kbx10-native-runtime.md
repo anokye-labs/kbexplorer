@@ -85,30 +85,49 @@ thing in general: a Representation draws a finished graph and never imports the 
 
 ### The decision for the product owner
 
-Two options are workable. Neither changes what the Engine is.
+Two options are workable. The Engine stays an unchanged library in both. In option B the
+build calls it. In option E KBX-10 calls it.
 
-| | **B. Read a finished graph file (recommended)** | **E. A small Node host inside KBX-10** |
+| | **B. Read a finished graph file (recommended)** | **E. Run the Engine inside KBX-10** |
 |---|---|---|
-| What it means | Knowledge is prepared elsewhere. The app opens the file, online or offline. | The app runs the published Engine on the device, in a process that KBX-10 owns. |
-| What it costs | A graph file format and a way to deliver files. The app cannot open a repository that nobody has prepared. | Node and the Engine on every device (137 MB before compression), a private protocol, and crash and restart handling. The Engine took 2.7 to 4.8 s to load the large fixture, on a fast desktop. |
-| How far it is | Checked with a small reader program, not in the app. Waits for the file from [#168](https://github.com/anokye-labs/kbexplorer/issues/168), which is still in design review. | Built and tested in the spike, including crash recovery, but not on the reference device. |
+| What it means | Knowledge is prepared elsewhere. The app opens the finished graph. | The app runs the published Engine on the device and builds the graph from a manifest. |
+| Speed | A small reader program opened the large fixture in about 0.7 to 1.1 s. | First view took 4.6 to 6.7 s on a very fast desktop, against limits of 8 s and 10 s. A mini-PC could miss them. That is an inference, not a measurement. |
+| What the app carries | Its own neighbor lookup | An Engine runtime, in one of the two forms below |
+| How far it is | Not yet tried in the app. Needs the graph file to be defined and written first. | Built and tested in the spike with Node, including crash recovery, but not on the reference device. |
 | The approved brief | **Changes it.** See below. | Meets the boundary gate as written. |
 
-**What option B changes.** The brief says the architectural proof is that a native client
-uses KBX "through the documented, published Engine/package boundary", and that the app
-does not copy Engine logic. Epic [#139](https://github.com/anokye-labs/kbexplorer/issues/139)
-wants proof that the Engine is reusable outside the web app. With option B:
+**Both options need someone to prepare and deliver content.** Option E could avoid that
+only by reading GitHub live from the room PC. That needs a network, sign-in for private
+repositories, and custom providers running on that PC.
 
-- KBX-10 would prove that a native app can work from the graph the Engine produces. It
-  would not prove that the Engine runs inside a native app.
+**Option E has two forms:**
+
+- **A Node process beside the app.** This is what the spike did. It adds 137 MB before
+  compression, a private protocol, and handling for a crashed or stuck process.
+- **The Engine in a JavaScript runtime inside the app**, with no Node, second process or
+  protocol. A throwaway .NET program on 2026-12-30 ran the published Engine 0.2.2 this way
+  with [ClearScript](https://github.com/ClearFoundry/ClearScript), whose V8 library is 30 MB. It
+  loaded the 578 public items in 0.8 s and the large fixture in 5.6 to 5.9 s, and all 50
+  sampled neighborhoods in each matched. The Engine's own neighbor lookup took 96 to
+  116 ms at p95 on the large fixture, so the app would still need an index. That runtime
+  has no `fetch`, so providers that use the network would need it supplied. A crash in V8
+  would take the app down with it. It has not been tried in the KBX-10 app.
+
+**What option B changes.** The brief and epic
+[#139](https://github.com/anokye-labs/kbexplorer/issues/139) ask KBX-10 to show that a
+native app can use the published Engine, without copying its logic. With option B:
+
+- KBX-10 would show that a native app can work from the graph the Engine produces, not
+  that the Engine runs inside one. The spike has already shown part of the second: a
+  native app used the published Engine, though not on the reference device.
 - The app would find an item's neighbors itself. The Engine also offers that, as
   `subgraph()`. The website already finds neighbors from the edges, and shared test
   files would check the app's answers against the Engine's.
 
-Option B is recommended because nothing in the brief needs graphs built on the device,
-and it removes a whole class of failures from a shared room screen. Choose option E if
-proving the Engine itself outside the web matters more than a simpler app, or if the
-app must open repositories that nobody has prepared.
+Option B is recommended because nothing in the brief needs graphs built on the device. It
+opens faster, and a shared room screen has fewer parts that can fail. The lighter form of
+option E is a fair second choice. It is the better one if running the Engine inside a
+native app matters more than speed and simplicity.
 
 ### Options that do not work
 
@@ -193,7 +212,11 @@ the place to its topic or the start. Not every item has a lasting identity today
 | Presentation order and presenter notes. KBX has no contract for them, so KBX-10 would first keep them itself. | [#146](https://github.com/anokye-labs/kbexplorer/issues/146) |
 | Search by meaning. The existing search server is a local program, so it would need a host and GitHub's access in front of it. Offline search of titles and text does not need it. | A separate decision |
 
-Until #168 defines the file, a temporary one made by a script in the KBX-10 repository is
+**This need not wait for all of #168.** The graph file could be its own feature, with the
+schema in core and the writer in the build. For a public repository's public content it
+needs the engine#105 fix, not the new access rules.
+
+Until the file is defined, a temporary one made by a script in the KBX-10 repository is
 enough for tests. It is not a contract and must not ship.
 
 ### Providers, content and media
@@ -223,8 +246,8 @@ Images and video follow the shared media design in
 
 The test app made three kinds of request: open, neighborhood and item. The finished graph
 answers all three. This was checked on 2026-12-30 with a small throwaway .NET program,
-outside the app, on the same fast desktop as the other runs. **The program and its output
-are not published, so nobody else can repeat this yet.**
+outside the app, on the same fast desktop as the other runs. **That program, the
+ClearScript one and their output are not published, so nobody else can repeat them yet.**
 
 | | 10,000 items, 50,000 relationships | kbexplorer's public content, 578 items |
 |---|---|---|
@@ -290,7 +313,7 @@ kbexplorer's own public content (578 nodes, 1,226 relationships). This repositor
 application code, so the spike, its scripts and the recorded runs are in
 [anokye-labs/kbx-10#1](https://github.com/anokye-labs/kbx-10/pull/1). **It ran the
 Engine in a Node process beside the app (option E)**, so the Engine recovery results and
-load times below apply to the product only if option E is chosen.
+load times below apply to the product only if that form of option E is chosen.
 
 A script installs the package in a fresh, offline Windows Sandbox, sends real
 key events, reads the app through UI Automation and a test-only state file, takes
@@ -377,13 +400,12 @@ fixture. Record device/OS/build, fixture, run count, and percentile method:
 | Session reliability | Three 30-minute target-device sessions; include a network interruption and forced termination; restore the last autosaved draft within 10 s. Draft autosave interval <= 5 s. | No 30-minute session run. In Sandbox, a forced stop restored the draft in 4.0 to 5.4 s; autosave runs every 4 s. |
 | Legibility/accessibility | At 1080p/10 ft, primary labels >=36 px equivalent, headings >=48 px; contrast >=4.5:1 normal text and >=3:1 large text/essential non-text controls; keyboard-only and screen-reader completion. | List labels are 36 px and the page title is 52 px. **These miss the gate:** map names (24 px), buttons in the reading view (30 to 32 px) and headings inside the text (35 to 46 px). The main journey works by keyboard in Sandbox. Distance, contrast and screen reader not tested. |
 | Resume and reconnect | After suspend and resume, the same knowledge set, topic and focus within 3 s. After an input device reconnects, usable focus within 5 s without a restart. | Not tested. |
-| Native boundary | Named physical device; no browser-hosted primary UI or web-template dependency; domain operations use documented published Engine contracts. | Packaged and working in Sandbox with no browser module loaded. The test app used option E's Engine host. No physical device was used. |
+| Native boundary | Named physical device; no browser-hosted UI; domain operations use published Engine contracts. | Packaged and working in Sandbox with no browser module loaded. The test app used option E's Engine host. No physical device was used. |
 
 **Proposed change, not approved:** if option B is accepted, the native boundary gate would
-say "knowledge comes from documented, published KBX contracts" instead of "domain
-operations use documented published Engine contracts". The brief's architectural proof,
-its section on the web template, the proof standard in #139 and the definition of done in
-#141 need the same change.
+ask for knowledge from published KBX contracts instead of domain operations from published
+Engine contracts. The brief's purpose and web template sections, the proof standard in
+#139 and the definition of done in #141 need the same change.
 
 ## Decisions and work that remain blocked
 
@@ -395,7 +417,7 @@ and alternate remote/air-mouse. A local development machine cannot be assumed
 to equal that reference.
 
 The product owner must choose between options B and E, because B changes the approved
-boundary gate. The graph file waits for the design in #168. The product owner must approve the runtime, package/update
+boundary gate. The product owner must approve the runtime, package/update
 path, minimum Windows build, and the draft-retention/rollback policy. Follow-on
 implementation must then run the packaged vertical slice and every gate above
 on the named device; simulated tests cannot prove physical-distance legibility
