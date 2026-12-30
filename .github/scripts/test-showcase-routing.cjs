@@ -43,8 +43,8 @@ test('assemblies preserve the Atlas pin and safely represent unavailable endpoin
 test('the pin resolver rejects moving branch names', () => {
   const env = {
     ...process.env,
-    ATLAS_TEMPLATE_REF_INPUT: '',
-    BRIEF_TEMPLATE_REF_INPUT: 'main',
+    ATLAS_TEMPLATE_REF_INPUT: 'main',
+    BRIEF_TEMPLATE_REF_INPUT: '',
     FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
   };
 
