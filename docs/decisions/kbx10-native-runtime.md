@@ -91,18 +91,22 @@ flowchart LR
   C --> K
 ```
 
-**Both models end in the same thing: a finished `KBGraph` with a small header.** The
-screens receive that and cannot tell which model made it. The Engine model does this by
+**Both models end in the same thing: a finished `KBGraph` with a small header.** The screens work the same for both. The header says which model made the graph, only so
+that the app can show it. The Engine model does this by
 building the graph once, handing it to the same reader that opens files, and then closing
-the Engine. No Engine runs while someone presents.
+the Engine. No Engine runs while someone presents,
+unless the operator asks for a refresh.
 
 The seam gives the screens:
 
 - the complete graph, and nothing from the Engine or a file path;
 - the set's title and topics, and the source repository and branch, which relative links
   and images need;
-- where it came from, when its source was read, when the graph was made, and with which
-  Engine version;
+- where it came from and which model made it, when its source was read, when the graph was
+  made, with which Engine version, whose sign-in was used, and which configured providers
+  did not load or returned nothing;
+- for each image or video that the graph names, a copy on the device or "not available".
+  Screens never fetch one themselves;
 - progress, cancel, and an error in plain words;
 - a complete new graph or none. The old one stays open until the operator accepts the new
   one, and a graph is never changed in the middle of a session.
@@ -116,8 +120,9 @@ large fixture, against a limit of 100 ms for the whole step. The app's own looku
 under 1 ms and gave the same answers. The website also finds neighbors from the edges.
 This is the one Engine operation that the app repeats, so the shared tests cover it.
 
-**Proving that both give the same answers.** For the same manifest, configuration and
-Engine version, the two graphs must be identical:
+**Proving that both give the same answers.** For the same manifest, configuration
+(including the source repository and provider modules), load options such as file tree
+depth, and Engine version, the two graphs must be identical:
 
 1. A shared set of test sources covers every provider and kind of content. Each goes
    through both models, and the graphs are compared field by field.
@@ -125,10 +130,10 @@ Engine version, the two graphs must be identical:
 3. The same screen tests run once per model.
 
 The first check already works on two sets. The Engine inside a .NET program and the Engine
-in Node gave byte-for-byte the same graph for 578 and for 10,000 items. Graphs may differ
-when the Engine versions differ, when Wikipedia is read at different times, or when one
-comes from live GitHub and the other from a manifest. The header shows the first two. The
-third needs its own test.
+in Node gave byte-for-byte the same graph for 578 and for 10,000 items. Graphs may differ when
+any of those differ, when Wikipedia or a custom provider is read at another time, or when
+one comes from live GitHub. For example, a manifest drops pull request authors and
+assignees. Live GitHub needs its own test, with the expected differences written down.
 
 ### When each model is used
 
@@ -158,15 +163,16 @@ model to the other by itself.
 | Added to the package, before compression | About 42 MB | 137 MB |
 | Second process and protocol | No | Yes |
 | Build the graph: 578 items, 10,000 items | 0.8 s, 5.6 to 6.2 s | Large set 2.7 to 4.8 s, in Sandbox |
-| Engine stuck | Stopped 6 ms after the request, and usable again | 8.0 to 8.7 s, by restarting it |
-| Engine out of memory | A limit set by the app stopped it. **Past the runtime's own limit, the whole app ended** | Only the Node process ends |
+| Engine stuck | An endless test script, not the Engine, stopped 6 ms after the request | 8.0 to 8.7 s, by restarting it |
+| Engine out of memory | A test script, not the Engine, was stopped by a limit set by the app. **Past the runtime's own limit, the whole app ended** | Only the Node process ends |
 | Tried in the KBX-10 app | No | Yes |
 
 The Node process is safer in one case: a fatal error in the runtime takes the app with it.
 That risk is limited to the seconds while a graph is being built, and the design reduces
 it:
 
-- the app sets a memory limit well below the runtime's own, and a time limit;
+- the app sets a memory limit well below the runtime's own, and a time limit on the whole
+  build, which includes waiting for the network. After either, it discards that runtime;
 - it saves ideas before it starts a build, and does not build during a session unless the
   operator asks;
 - after a crash it opens the last good copy and does not repeat the build by itself.
@@ -179,7 +185,15 @@ limits depend on reading a graph, not on building one, except the first time.
 **Network.** The runtime has no network of its own, so the app supplies `fetch` and a few
 other browser functions. With that, the Engine read a small public GitHub repository live
 (9 items, 13 requests) and a Wikipedia article. GitHub allows 60 requests an hour without
-sign-in, so larger repositories need it.
+sign-in, so larger repositories need it. That test used the default configuration. The app
+must first ask the Engine's GitHub source for the repository's own configuration, as the
+website does, or its title, topics and providers are missing.
+
+**Failed requests.** The Engine hides most of them and returns a smaller graph as if it
+were complete. So the app records failures in its own `fetch`, and a network error, refused
+sign-in, rate limit or server error from GitHub fails the whole refresh. "Not found" is
+accepted only for an optional file, not for the repository or its file tree. A Wikipedia
+article, provider or picture that fails is reported, and does not fail the refresh.
 
 **Providers.** Built-in providers, org chart and Wikipedia run in the app. A custom
 provider worked when its module was beside the Engine on the device, but the app does not
@@ -214,14 +228,26 @@ older app must still open knowledge offline.
 opens the `repo-manifest.json` that `kbx manifest` writes today, and a public repository.
 The file model waits for the shared format and, for published files, for engine#105.
 
-1. The seam, the reader and the screens, with sample graphs made by the published Engine.
-2. The Engine model, for a manifest file and a small public repository.
+1. The seam, the reader and the Engine model for a manifest file, in the packaged app with
+   one plain screen ([#144](https://github.com/anokye-labs/kbexplorer/issues/144)). This
+   tests the riskiest part first.
+2. The screens ([#145](https://github.com/anokye-labs/kbexplorer/issues/145), #146), and
+   the Engine model for a small public repository.
 3. The Engine model with GitHub sign-in, once the access design is settled.
 4. The file model, once the shared format exists. The comparison tests join here.
 
 Until step 4 the app's last good copy is private to the app and is not a file format for
-anyone else. A manifest must be read with the website's configuration rules, which the
-Engine does not provide, so step 2 has to match and test them.
+anyone else.
+
+**A manifest needs some help.** It must be read with the website's configuration rules,
+which the Engine does not provide, so step 1 has to match and test them. It also does not
+reliably say which repository or branch it came from. Whoever adds the set enters them, and
+a title if the manifest has no configuration. Without them, relative links and images stay
+unresolved and the app says so.
+
+**Two open Engine bugs reach the Engine model too.** Until engine#105 is fixed, the screens
+never show a connection or parent that is not an item in the graph. Until engine#74 is
+fixed, a topic named with a number makes the build fail, and the app says so.
 
 ### Access
 
@@ -231,19 +257,22 @@ reworked, so this lists what each model does and what KBX-10 needs answered.**
 | | Finished file | Engine in the app |
 |---|---|---|
 | Who reads the source | Whoever ran the build | Nobody signed in, for public content. Otherwise the person running the session, as themselves, through GitHub sign-in |
-| Who may open it | Whoever can get the file | Whoever GitHub lets read the repository |
-| Kept on the device | The file, as the last good copy | The finished graph, as the last good copy. The sign-in goes in Windows' credential storage |
+| Who may open it | Whoever can get the file | To build it, whoever GitHub lets read the repository. To open the copy, anyone who can use the app on that device |
+| Kept on the device | The file, as the last good copy | The finished graph and the pictures it downloaded, as the last good copy. The sign-in goes in Windows' credential storage |
 
-- The app adds the sign-in to GitHub requests itself. The Engine and provider code never
-  receive it.
+- The app adds the sign-in inside its own `fetch`, only to requests that read the repository
+  being opened. The Engine and provider code never see it. Provider code shares that
+  `fetch`, so without this limit it could read everything the sign-in can. This is not
+  tested yet.
 - A manifest is source text, and the released `kbx` still includes withheld documents in
   it ([engine#65](https://github.com/anokye-labs/kbexplorer-engine/issues/65)). The app
   builds from it and does not keep its own copy.
 - What the operator opens, the whole room sees. The app shows whose access is in use.
 
-Questions for the access design: which GitHub app KBX-10 signs in with, whether signing out
-removes graphs built with that sign-in, what happens to a copy when someone loses access,
-and how a device fetches a file that is not public.
+Questions for the access design: which GitHub app KBX-10 signs in with, whether signing
+out removes graphs built with that sign-in, what happens to a copy when someone loses
+access, whether a graph built with one person's access may be shown to a room or opened by
+the next person at the device, and how a device fetches a file that is not public.
 
 ### When an item changes or disappears
 
@@ -273,10 +302,12 @@ or the start. Not every item has a lasting identity today.
 
 ### Providers, content and media
 
-Both models end in the same graph, so the table below holds for both, with three
+Both models end in the same graph, so the table below holds for both, with these
 differences. Issues, pull requests and people need GitHub data, from the build or from live
-reading. Custom providers mostly need the finished file. Images and video need copies
-beside a file, or a download when the Engine model reads GitHub. The test app only had a
+reading. Custom providers mostly need the finished file. Images and video need copies beside a finished file.
+In the Engine model the app downloads them during a refresh and keeps them. Read live,
+commits appear only with the Engine's `full` setting, and pull requests are not linked to
+their branches. The test app only had a
 view for authored text.
 
 | Content | In the graph | On KBX-10 |
