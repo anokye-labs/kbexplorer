@@ -5,7 +5,8 @@
       "id": "atlas",
       "slug": "atlas",
       "name": "Repository Atlas",
-      "templateRef": "v0.4.2"
+      "templateRef": "36d04c8b7919d209e7a0c5304f288b2b9f4896db",
+      "templateRelease": "v0.4.2"
     },
     {
       "id": "brief",

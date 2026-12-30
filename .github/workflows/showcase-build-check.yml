@@ -14,7 +14,6 @@ on:
 
 env:
   TEMPLATE_REPO: anokye-labs/kbexplorer-template
-  ATLAS_TEMPLATE_REF: v0.4.2
 
 permissions:
   contents: read
@@ -26,21 +25,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  resolve-pins:
+    name: resolve-pins
+    runs-on: ubuntu-latest
+    outputs:
+      atlas-ref: ${{ steps.resolve.outputs.atlas-ref }}
+      brief-ref: ${{ steps.resolve.outputs.brief-ref }}
+      field-guide-ref: ${{ steps.resolve.outputs.field-guide-ref }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: resolve
+        env:
+          ATLAS_TEMPLATE_REF_INPUT: ''
+          BRIEF_TEMPLATE_REF_INPUT: ''
+          FIELD_GUIDE_TEMPLATE_REF_INPUT: ''
+        run: node .github/scripts/resolve-showcase-pins.cjs
+
   showcase-build:
     name: showcase-build
+    needs: resolve-pins
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - id: atlas
-            ref: v0.4.2
+            ref: ${{ needs.resolve-pins.outputs.atlas-ref }}
             base-path: /kbexplorer/atlas/
           - id: brief
-            ref: ""
+            ref: ${{ needs.resolve-pins.outputs.brief-ref }}
             base-path: /kbexplorer/brief/
           - id: field-guide
-            ref: ""
+            ref: ${{ needs.resolve-pins.outputs.field-guide-ref }}
             base-path: /kbexplorer/field-guide/
     steps:
       - name: Report upstream release blockers
@@ -98,3 +114,22 @@ jobs:
         if: matrix.ref != ''
         working-directory: host/.kbx
         run: cp dist/index.html dist/404.html
+
+  assembly-check:
+    name: assembly-and-routing
+    needs: resolve-pins
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create explicit endpoint fixtures
+        shell: bash
+        run: |
+          mkdir -p fixtures/atlas fixtures/brief fixtures/field-guide
+          printf '<!doctype html><html><body>Atlas fixture</body></html>' > fixtures/atlas/index.html
+          printf '<!doctype html><html><body>Atlas fixture</body></html>' > fixtures/atlas/404.html
+      - name: Assemble available and unavailable endpoints
+        run: node .github/scripts/assemble-showcase.cjs fixtures published
+      - name: Verify routes and root fallback
+        run: node .github/scripts/verify-showcase.cjs --root published
+      - name: Run focused routing regression tests
+        run: node --test .github/scripts/test-showcase-routing.cjs
