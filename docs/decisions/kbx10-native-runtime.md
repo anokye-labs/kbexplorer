@@ -119,8 +119,10 @@ Everything after the seam is written once: layout, focus, styles, finding neighb
 search, ideas, drafts, recovery and export.
 
 **Finding neighbors stays in the app for both models.** The Engine offers it as
-`subgraph()`, but with the Engine inside the app that took 96 to 116 ms at p95 on the
-large fixture, against a limit of 100 ms for the whole step. The app's own lookup took
+`subgraph()`. With the Engine inside a .NET program that took 19 to 35 ms at p95 on the
+large fixture, and 96 to 116 ms in an earlier session on the same desktop when it was busier.
+The limit for the whole step is 100 ms, and a mini-PC will be slower. It would also mean
+keeping the Engine in memory while someone presents. The app's own lookup took
 under 1 ms and gave the same answers. The website also finds neighbors from the edges.
 This is the one Engine operation that
 the app repeats, and **it is limited to a one-step lookup over `edges`**, which is part of
@@ -167,13 +169,15 @@ model to the other by itself.
 **Recommended: a JavaScript runtime inside the app, not a Node process.** Measured on
 2026-12-30 with throwaway .NET programs and [ClearScript](https://github.com/ClearFoundry/ClearScript)
 7.5.1.1, on the same fast desktop as the other runs. The build times and the comparison with
-Node are from the published Engine 0.2.5, one run each. The other rows were measured with 0.2.2:
+Node are from the published Engine 0.2.5, over several runs. The other rows were first
+measured with 0.2.2. The programs, how to run them and a recorded run are in
+[anokye-labs/kbx-10#2](https://github.com/anokye-labs/kbx-10/pull/2):
 
 | | Runtime inside the app | Node process, as in the spike |
 |---|---|---|
 | Added to the package, before compression | About 42 MB | 137 MB |
 | Second process and protocol | No | Yes |
-| Build the graph: 578 items, 10,000 items | 0.5 s, 3.4 s | Large set 2.7 to 4.8 s, in Sandbox |
+| Build the graph: 578 items, 10,000 items | 0.4 to 0.5 s, 2.2 to 3.4 s | Large set 2.7 to 4.8 s, in Sandbox |
 | Engine stuck | An endless test script, not the Engine, stopped 6 ms after the request | 8.0 to 8.7 s, by restarting it |
 | Engine out of memory | A test script, not the Engine, was stopped by a limit set by the app. **Past the runtime's own limit, the whole app ended** | Only the Node process ends |
 | Tried in the KBX-10 app | No | Yes |
@@ -213,8 +217,8 @@ graph and says what is missing.
 
 A Wikipedia article or a provider module that does not load is reported, and the refresh
 continues. This does
-happen. In an early check on 2026-12-30, the Engine in Node returned 12 of the 18 articles
-without a message, for a reason not found. Every later run returned all 18. A provider that
+happen. In checks on 2026-12-30, the Engine in Node sometimes returned only 12
+or 17 of the 18 articles, without a message. The cause was not found. A provider that
 fails while it runs stops the whole load today
 ([engine#73](https://github.com/anokye-labs/kbexplorer-engine/issues/73)), so the refresh
 fails and the old copy stays. A missing picture never fails a refresh.
@@ -384,8 +388,8 @@ Images and video follow the shared media design in
 The test app made three kinds of request: open, neighborhood and item. The finished graph
 answers all three. This was checked on 2026-12-30 with a small throwaway .NET program,
 outside the app, on the same fast desktop as the other runs. It used graphs from Engine
-0.2.2, and 0.2.5 gives exactly the same two files. **The throwaway programs and
-their output are not published, so nobody else can repeat them yet.**
+0.2.2, and 0.2.5 gives exactly the same two files. The programs are in
+[anokye-labs/kbx-10#2](https://github.com/anokye-labs/kbx-10/pull/2).
 
 | | 10,000 items, 50,000 relationships | kbexplorer's public content, 578 items |
 |---|---|---|
