@@ -17,7 +17,7 @@
       "id": "brief",
       "slug": "brief",
       "name": "Execution Briefing",
-      "templateRef": "c6e748635343efcd949a2884ec994a3ed0d380a5",
+      "templateRef": "5b32a93a6dce45bc0e4b96a5db939a35da912e7c",
       "workspace": "@anokye-labs/kbexplorer-template-brief",
       "packageDir": "packages/template-brief"
     },
@@ -25,7 +25,7 @@
       "id": "field-guide",
       "slug": "field-guide",
       "name": "Guided Field Guide",
-      "templateRef": "c1407814488767b0ee87c4b84c20fdd7ce7a30d9",
+      "templateRef": "a44131c05657b90a77841760740ad9726003cc31",
       "workspace": "@anokye-labs/kbexplorer-template-field-guide",
       "packageDir": "packages/template-field-guide"
     }
