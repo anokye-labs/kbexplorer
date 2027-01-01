@@ -36,13 +36,14 @@ The
 workflow:
 
 1. Checks out this (host) repo as the content source.
-2. Checks out the template under the host's `.kbx/` at a **pinned release tag**
-   (currently `v0.4.2`, set via `TEMPLATE_REF` in the workflow).
+2. Checks out each template endpoint under the host's `.kbx/` at its pinned
+   immutable ref.
 3. Runs `kbx manifest --augment anokye-labs/kbexplorer` from the host checkout,
    baking local content and GitHub data into the template's
    `src/generated/repo-manifest.json`.
-4. Runs `npx vite build` with `VITE_BASE_PATH=/kbexplorer/` and
-   `VITE_KB_SKIP_REGEN=1` to preserve the host manifest.
+4. Builds each template workspace with its endpoint-specific `VITE_BASE_PATH`,
+   `VITE_KB_SKIP_REGEN=1` to preserve the host manifest, and
+   `VITE_KB_HOST_ROOT` pointing to the host checkout.
 5. Copies `index.html` to `404.html` for SPA routing.
 6. Uploads and deploys via `actions/upload-pages-artifact` +
    `actions/deploy-pages`.
@@ -118,11 +119,19 @@ For details on how the search corpus is built, see
 |----------|---------|----------|
 | `VITE_KB_LOCAL` | `true` for self-contained local mode | Build time |
 | `VITE_BASE_PATH` | URL base path (e.g. `/kbexplorer/`) | Build time |
+| `VITE_KB_HOST_ROOT` | Absolute path to the host checkout | Showcase build |
 | `GH_TOKEN` | GitHub token for manifest generation (issues/PRs) | Build time (best-effort) |
 | `VITE_SEARCH_SERVICE_URL` | URL of the search service | Runtime (optional) |
 
 For the showcase, `kbx manifest` runs from the host root and discovers the
-template in `.kbx/`; no `VITE_KB_HOST_ROOT` setting is used.
+template in `.kbx/`. Both the deployment and PR builds then run from `.kbx/`
+with `VITE_KB_HOST_ROOT` set to the absolute host checkout path
+(`${{ github.workspace }}/host` in GitHub Actions). To reproduce this locally,
+set it before building from the template checkout:
+
+```bash
+export VITE_KB_HOST_ROOT="$(cd .. && pwd)" # from the host's .kbx/ directory
+```
 
 ## Next steps
 
