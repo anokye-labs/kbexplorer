@@ -239,6 +239,24 @@ Windows Sandbox works for repeatable local tests of behavior and recovery. It
 could not measure frame pacing here, because its remote display ran near 30 Hz.
 Running it in CI is untested.
 
+### Separate local integration smoke
+
+A separate temporary WinUI app targeting `net10.0-windows10.0.26100.0` / x64
+started Engine 0.2.5 in a persistent Node child process. The Node host loaded
+the local kbexplorer repository into `56` nodes and `57` edges and emitted a
+readiness event containing those counts. `winapp ui` invoked the native
+`QueryEngine` control through UI Automation; the UI displayed
+`Engine query completed: readme | README`. Process inspection confirmed the
+Node child was a direct child of the WinUI process. A signed local Debug MSIX
+for this temporary app was produced at `65,611,407` bytes.
+
+This separate smoke exercises the native process boundary and UIA on the
+development machine only. It does not verify packaged installation, a bundled
+Node runtime or Engine dependency tree, update/rollback, target-device
+performance, representative layout, keyboard/remote input, accessibility,
+offline behavior, or real-device lifecycle. It does not make the ADR accepted;
+the Sandbox results and ranges above refer to the other spike.
+
 ## Required product gates
 
 Run on the named reference hardware with a packaged build and the approved
