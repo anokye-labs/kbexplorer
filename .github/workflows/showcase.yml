@@ -83,16 +83,19 @@ jobs:
             base-path: /kbexplorer/atlas/
             workspace: "@anokye-labs/kbexplorer-template-atlas"
             package-dir: packages/template-atlas
+            kb-repo: kbexplorer
           - id: brief
             ref: ${{ needs.validate-pins.outputs.brief-ref }}
             base-path: /kbexplorer/brief/
             workspace: "@anokye-labs/kbexplorer-template-brief"
             package-dir: packages/template-brief
+            kb-repo: kbexplorer-template
           - id: field-guide
             ref: ${{ needs.validate-pins.outputs.field-guide-ref }}
             base-path: /kbexplorer/field-guide/
             workspace: "@anokye-labs/kbexplorer-template-field-guide"
             package-dir: packages/template-field-guide
+            kb-repo: kbexplorer-template
     steps:
       - name: Check out showcase host content
         if: matrix.ref != ''
@@ -151,7 +154,9 @@ jobs:
           VITE_BASE_PATH: ${{ matrix.base-path }}
           VITE_KB_HOST_ROOT: ${{ github.workspace }}/host
           VITE_KB_OWNER: anokye-labs
-          VITE_KB_REPO: kbexplorer-template
+          # Atlas labels every item with this name. The Brief and the Field Guide
+          # keep the value they were pinned with.
+          VITE_KB_REPO: ${{ matrix.kb-repo }}
           VITE_KB_BRANCH: main
           GH_TOKEN: ${{ github.token }}
 
