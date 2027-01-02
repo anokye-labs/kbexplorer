@@ -301,8 +301,20 @@ test('workflows build Field Guide against the template repository', () => {
     const workflow = fs.readFileSync(file, 'utf8');
     assert.match(workflow, /VITE_KB_HOST_ROOT: \$\{\{ github\.workspace \}\}\/host/);
     assert.match(workflow, /VITE_KB_OWNER: anokye-labs/);
-    assert.match(workflow, /VITE_KB_REPO: kbexplorer-template/);
+    assert.match(workflow, /VITE_KB_REPO: \$\{\{ matrix\.kb-repo \}\}/);
+    assert.match(workflow, /- id: field-guide\n(?: {12}.*\n)*? {12}kb-repo: kbexplorer-template\n/);
     assert.match(workflow, /VITE_KB_BRANCH: main/);
+  }
+});
+
+test('workflows label Atlas items with this repository, not the template', () => {
+  for (const file of [
+    '.github/workflows/showcase.yml',
+    '.github/workflows/showcase-build-check.yml'
+  ]) {
+    const workflow = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    assert.match(workflow, /- id: atlas\n(?: {12}.*\n)*? {12}kb-repo: kbexplorer\n/, `${file}: Atlas builds with kb-repo kbexplorer`);
+    assert.doesNotMatch(workflow, /VITE_KB_REPO: kbexplorer-template/, `${file}: no endpoint-wide template repository`);
   }
 });
 
