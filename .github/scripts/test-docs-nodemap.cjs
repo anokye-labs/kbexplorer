@@ -22,11 +22,23 @@ function markdownFiles(dir) {
 function entries() {
   const text = fs.readFileSync(path.join(root, 'nodemap.yaml'), 'utf8');
   const found = [];
-  const pattern = /- id: (\S+)\n(?: {4}.*\n)*? {4}glob: (\S+)\n/g;
-  let match;
-  while ((match = pattern.exec(text)) !== null) found.push({ id: match[1], glob: match[2] });
+  for (const block of text.split(/\n(?= {2}- id: )/).slice(1)) {
+    const field = name => (block.match(new RegExp(`^ {2,4}(?:- )?${name}: (\\S+)`, 'm')) || [])[1];
+    found.push({ id: field('id'), glob: field('glob'), each: field('each') });
+  }
   return found;
 }
+
+test('every docs entry makes one page per file, and no two entries share a glob or an id', () => {
+  const all = entries();
+  assert.ok(all.length > 0, 'nodemap.yaml has entries');
+  for (const entry of all) {
+    assert.ok(entry.glob, `${entry.id}: has a glob`);
+    assert.equal(entry.each, 'file', `${entry.id}: needs "each: file" to make a page per document`);
+  }
+  assert.equal(new Set(all.map(entry => entry.glob)).size, all.length, 'each glob appears once');
+  assert.equal(new Set(all.map(entry => entry.id)).size, all.length, 'each entry id appears once');
+});
 
 test('every document under docs/ is mapped to exactly one page', () => {
   const byFolder = new Map(entries().map(entry => [entry.glob, entry.id]));
