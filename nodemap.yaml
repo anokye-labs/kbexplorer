@@ -1,0 +1,29 @@
+# Map the repository's documentation into the knowledge graph as readable pages.
+# One entry per folder: a page's id is the entry id plus the file name, so
+# folders that each hold a README.md need their own entry.
+nodes:
+  - id: docs
+    cluster: docs
+    glob: docs/*.md
+    each: file
+    titleFrom: heading
+  - id: docs-decisions
+    cluster: docs
+    glob: docs/decisions/*.md
+    each: file
+    titleFrom: heading
+  - id: docs-graph-build
+    cluster: docs
+    glob: docs/graph-build/*.md
+    each: file
+    titleFrom: heading
+  - id: docs-system-guide
+    cluster: docs
+    glob: docs/system-guide/*.md
+    each: file
+    titleFrom: heading
+  - id: docs-workflows
+    cluster: docs
+    glob: docs/workflows/*.md
+    each: file
+    titleFrom: heading
