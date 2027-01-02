@@ -107,6 +107,11 @@ jobs:
           VITE_KB_LOCAL: 'true'
           GH_TOKEN: ${{ github.token }}
 
+      - name: Record the host manifest
+        if: matrix.ref != ''
+        working-directory: host
+        run: node .github/scripts/check-manifest-unchanged.cjs record .kbx/src/generated/repo-manifest.json "$RUNNER_TEMP/host-manifest.sha256"
+
       - name: Build
         if: matrix.ref != ''
         working-directory: host/.kbx
@@ -120,6 +125,12 @@ jobs:
           VITE_KB_REPO: kbexplorer-template
           VITE_KB_BRANCH: main
           GH_TOKEN: ${{ github.token }}
+
+      # Fails when a build step replaced the host's data before it was bundled.
+      - name: Verify the build kept the host manifest
+        if: matrix.ref != ''
+        working-directory: host
+        run: node .github/scripts/check-manifest-unchanged.cjs verify .kbx/src/generated/repo-manifest.json "$RUNNER_TEMP/host-manifest.sha256" "${{ matrix.id }}"
 
       - name: Copy index.html to 404.html for SPA routing
         if: matrix.ref != ''
@@ -157,7 +168,7 @@ jobs:
       - name: Run focused routing regression tests
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node --test .github/scripts/test-showcase-routing.cjs
+        run: node --test .github/scripts/test-showcase-routing.cjs .github/scripts/test-manifest-unchanged.cjs
 
   showcase-build:
     name: showcase-build
