@@ -173,7 +173,7 @@ jobs:
       - name: Run focused routing regression tests
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node --test .github/scripts/test-showcase-routing.cjs .github/scripts/test-manifest-unchanged.cjs
+        run: node --test .github/scripts/test-showcase-routing.cjs .github/scripts/test-manifest-unchanged.cjs .github/scripts/test-docs-nodemap.cjs
 
   showcase-build:
     name: showcase-build
