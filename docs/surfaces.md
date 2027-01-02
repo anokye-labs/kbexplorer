@@ -13,7 +13,7 @@ different schedules. **One changing does not imply the other changed.**
 
 > **KBX-10 is outside this pair.** It is a separate native application, not a
 > third web Representation or a webview around either surface. Its proposed
-> runtime, packaging, and published Engine boundary are recorded in the
+> runtime, packaging, and the way it reads the finished graph are recorded in the
 > [KBX-10 decision proposal](decisions/kbx10-native-runtime.md).
 
 | | The SPA showcase | The embeddable Copilot canvas |
